@@ -1,7 +1,7 @@
 /* eslint-disable n/no-unpublished-import -- tests run only in development */
 import { describe, expect, it } from 'vitest'
 import { SseParser } from './protocol.js'
-import { variableValues } from './variables.js'
+import { playerValues } from './variables.js'
 
 describe('SseParser', () => {
 	it('reads events that arrive in pieces', () => {
@@ -32,19 +32,32 @@ describe('SseParser', () => {
 	})
 })
 
-describe('variableValues', () => {
+describe('playerValues', () => {
 	it('is blank and unknown when there is no state', () => {
-		expect(variableValues(null)).toMatchObject({ state: 'unknown', track: '', duration: '' })
+		const none = { elapsed: undefined, remaining: undefined, duration: undefined }
+		expect(playerValues(null, none)).toMatchObject({ state: 'unknown', track: '', duration: '', remaining: '' })
 	})
 
-	it('formats the track length as minutes and seconds', () => {
-		const v = variableValues({
+	it('formats the times as minutes and seconds', () => {
+		const state = {
 			state: 'playing',
 			volume: 34,
 			position: 10,
 			track: { id: 'x', name: 'Song', artist: 'Band', album: 'LP', duration: 245.4 },
 			playlist: { id: 'y', name: 'Set' },
+		} as const
+		const v = playerValues(state, { elapsed: 10, remaining: 236, duration: 245.4 })
+		expect(v).toMatchObject({
+			state: 'playing',
+			track: 'Song',
+			playlist: 'Set',
+			volume: 34,
+			duration: '4:05',
+			duration_seconds: 245,
+			elapsed: '0:10',
+			elapsed_seconds: 10,
+			remaining: '3:56',
+			remaining_seconds: 236,
 		})
-		expect(v).toMatchObject({ state: 'playing', track: 'Song', playlist: 'Set', volume: 34, duration: '4:05' })
 	})
 })

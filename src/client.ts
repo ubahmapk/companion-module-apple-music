@@ -4,6 +4,9 @@ import {
 	type CommandResult,
 	type Health,
 	type PlayerState,
+	type PlaylistRef,
+	type ReadReply,
+	type SearchHit,
 	type SseEvent,
 } from './protocol.js'
 
@@ -209,6 +212,38 @@ export class BridgeClient {
 		} catch (e) {
 			this.#cb.log('warn', `Ignored an unreadable ${event.name} event: ${describe(e)}`)
 		}
+	}
+
+	/** Reads a list from the bridge. Never throws: a failure is returned with its error_code. */
+	async #read<T>(path: string): Promise<ReadReply<T>> {
+		const timeout = AbortSignal.timeout(this.#opts.commandTimeoutMs)
+		try {
+			const res = await fetch(this.#base + path, {
+				headers: HEADERS,
+				signal: AbortSignal.any([this.#abort.signal, timeout]),
+			})
+			const body = (await res.json().catch(() => null)) as
+				{ ok: true; data: T } | { ok: false; error_code?: string; message?: string } | null
+			if (body?.ok === true) return body
+			return {
+				ok: false,
+				error_code: body?.error_code ?? 'bad_reply',
+				message: body?.message ?? `The bridge answered HTTP ${String(res.status)}`,
+			}
+		} catch (e) {
+			if (timeout.aborted) return { ok: false, error_code: 'timeout', message: 'The bridge did not answer in time' }
+			return { ok: false, error_code: 'unreachable', message: describe(e) }
+		}
+	}
+
+	/** This Mac's playlists. `refresh` makes the bridge re-read Music instead of using its cache. */
+	async playlists(refresh: boolean): Promise<ReadReply<PlaylistRef[]>> {
+		return this.#read<PlaylistRef[]>(refresh ? '/v1/playlists?refresh=true' : '/v1/playlists')
+	}
+
+	/** Songs in the library matching a text. The bridge returns at most 25. */
+	async search(query: string): Promise<ReadReply<SearchHit[]>> {
+		return this.#read<SearchHit[]>(`/v1/search?q=${encodeURIComponent(query)}`)
 	}
 
 	/** Sends a command. Never throws: a failure is returned with its error_code. */

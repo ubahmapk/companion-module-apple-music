@@ -6,22 +6,33 @@ Controls the Music app on a Mac. A small program, [apple-music-bridge](https://g
 
 1. Install and start apple-music-bridge on the Mac (a music note appears in its menu bar).
 2. Add this Companion server's address to `allow` in the bridge's config file. A Companion running on the same Mac needs nothing.
-3. In Companion, add an Apple Music connection and enter the Mac's address and the bridge port (8765 unless changed).
+3. In Companion, add an Apple Music connection and enter the Mac's **IP address** and the bridge port (8765 unless changed).
 
-The connection status shows whether the bridge can be reached, whether Music is running, and whether macOS has allowed the bridge to control it.
+Use the Mac's IP address. The bridge refuses other host names unless they are listed under `hosts` in its config file.
+
+The connection status shows whether the bridge can be reached, whether Music is running, whether remote control is switched on, and whether macOS has allowed the bridge to control Music.
 
 ### Actions
 
-Play, Pause, Play or pause, Stop (unloads the track), Next track, Previous track.
+- Play, Pause, Play or pause, Stop (unloads the track), Next track, Previous track, Open Music.
+- Set volume, Volume up, Volume down.
+- Jump to a time in the song.
+- **Play playlist**: choose by name. Buttons that use a playlist name also work on another Mac that has a playlist with the same name. If two playlists share a name, nothing plays and the action reports why; rename one in Music.
+- **Play song**: type the exact title (and the artist if the title is common). Only songs in this Mac's library can be found. If more than one song matches, or the search is too broad to be sure, nothing plays and the action reports why; give the artist, or use the song's id. Tick "Stop after this song" to play just that song.
+- Refresh the playlist list (it is also read when the connection starts and when Music is opened).
 
-### Feedback
+A failed action shows an error in Companion and is also recorded in the `last_result` and `last_error` variables.
 
-Player is in a state: playing, paused or stopped.
+### Feedbacks
+
+Player is in a state; playlist is playing; song is playing; time left is under N seconds; time played is at least N seconds; remote control is switched off.
+
+The time feedbacks can be used as triggers, for example to start the next playlist when a song is nearly over. They are accurate to about a second or two. They are not SMPTE timecode.
 
 ### Variables
 
-`state`, `track`, `artist`, `album`, `playlist`, `volume`, `duration`. They update when the bridge reports a change.
+`state`, `track`, `artist`, `album`, `playlist`, `volume`, `duration`, `elapsed`, `remaining` (as m:ss), `duration_seconds`, `elapsed_seconds`, `remaining_seconds`, `control`, `last_result`, `last_error`.
 
-### Not yet
+### Presets
 
-Choosing a playlist or song, volume, seeking, and time remaining.
+Transport and volume buttons, a now-playing button, a countdown that turns red under 10 seconds, and one button for every playlist on the Mac.

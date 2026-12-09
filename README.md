@@ -2,7 +2,7 @@
 
 A [Bitfocus Companion](https://bitfocus.io/companion) module that controls the Music app on a Mac through [apple-music-bridge](https://github.com/ubahmapk/apple-music-bridge), a small program that runs on that Mac.
 
-**Status: early development (phase 2).** It connects, shows the player state, and has basic transport buttons. Playlists, song search, volume and seeking are not in yet. It has not yet been tried against a real bridge and a real Mac; the tests use a fake bridge.
+**Status: early development.** It plays and controls Music, plays playlists and songs by name, and shows the player state and time left. It has been tried in Companion 5.1.4 (Docker) against the real bridge on one Mac. It has not yet been tried on Companion 5.0.2, on macOS 26.5, or across a network.
 
 See [HELP.md](./companion/HELP.md) for what it does and how to set it up, and [LICENSE](./LICENSE).
 

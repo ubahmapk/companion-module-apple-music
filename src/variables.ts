@@ -1,5 +1,6 @@
 import type ModuleInstance from './main.js'
 import type { PlayerState } from './protocol.js'
+import { clock, type Timing } from './state.js'
 
 export type VariablesSchema = {
 	state: string
@@ -9,28 +10,55 @@ export type VariablesSchema = {
 	playlist: string
 	volume: number
 	duration: string
+	duration_seconds: number
+	elapsed: string
+	elapsed_seconds: number
+	remaining: string
+	remaining_seconds: number
+	control: string
+	last_result: string
+	last_error: string
 }
 
 export function UpdateVariableDefinitions(self: ModuleInstance): void {
 	self.setVariableDefinitions({
-		state: { name: 'Player state (playing, paused, stopped)' },
+		state: { name: 'Player state (playing, paused, stopped, unknown)' },
 		track: { name: 'Track name' },
 		artist: { name: 'Artist' },
 		album: { name: 'Album' },
 		playlist: { name: 'Playlist' },
 		volume: { name: 'Volume (0 to 100)' },
 		duration: { name: 'Track length (m:ss)' },
+		duration_seconds: { name: 'Track length in seconds' },
+		elapsed: { name: 'Time played (m:ss)' },
+		elapsed_seconds: { name: 'Time played in seconds' },
+		remaining: { name: 'Time left (m:ss)' },
+		remaining_seconds: { name: 'Time left in seconds' },
+		control: { name: 'Remote control (on, off)' },
+		last_result: { name: 'Result of the last action (ok, or the failure code)' },
+		last_error: { name: 'Message for the last failed action' },
 	})
 }
 
-function clock(seconds: number | undefined): string {
-	if (seconds === undefined || !Number.isFinite(seconds)) return ''
-	const whole = Math.max(0, Math.round(seconds))
-	return `${String(Math.floor(whole / 60))}:${String(whole % 60).padStart(2, '0')}`
-}
-
-/** Values for the variables when the bridge reports no state (Music closed or link down). */
-export function variableValues(s: PlayerState | null): VariablesSchema {
+/** Values for the player variables; blank or unknown when the bridge reports nothing. */
+export function playerValues(
+	s: PlayerState | null,
+	t: Timing,
+): Pick<
+	VariablesSchema,
+	| 'state'
+	| 'track'
+	| 'artist'
+	| 'album'
+	| 'playlist'
+	| 'volume'
+	| 'duration'
+	| 'duration_seconds'
+	| 'elapsed'
+	| 'elapsed_seconds'
+	| 'remaining'
+	| 'remaining_seconds'
+> {
 	return {
 		state: s?.state ?? 'unknown',
 		track: s?.track?.name ?? '',
@@ -38,6 +66,11 @@ export function variableValues(s: PlayerState | null): VariablesSchema {
 		album: s?.track?.album ?? '',
 		playlist: s?.playlist?.name ?? '',
 		volume: s?.volume ?? 0,
-		duration: clock(s?.track?.duration),
+		duration: clock(t.duration),
+		duration_seconds: t.duration === undefined ? 0 : Math.round(t.duration),
+		elapsed: clock(t.elapsed),
+		elapsed_seconds: t.elapsed ?? 0,
+		remaining: clock(t.remaining),
+		remaining_seconds: t.remaining ?? 0,
 	}
 }

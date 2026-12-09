@@ -1,10 +1,85 @@
-import type { ModuleSchema } from './main.js'
-import type ModuleInstance from './main.js'
 import type { CompanionPresetDefinitions, CompanionPresetSection } from '@companion-module/base'
+import type ModuleInstance from './main.js'
+import type { ModuleSchema } from './main.js'
+import { playlistChoices } from './state.js'
+
+const WHITE = 0xffffff
+const BLACK = 0x000000
+const GREEN = 0x008800
+const YELLOW = 0xcc9900
+const RED = 0xcc0000
 
 export function UpdatePresets(self: ModuleInstance): void {
-	const names = ['play', 'pause', 'stop', 'next', 'previous'] as const
-	const labels = { play: 'Play', pause: 'Pause', stop: 'Stop', next: 'Next', previous: 'Previous' }
+	const presets: CompanionPresetDefinitions<ModuleSchema> = {}
+
+	const transport = [
+		['play', 'Play', 'playing', GREEN],
+		['pause', 'Pause', 'paused', YELLOW],
+		['stop', 'Stop', 'stopped', RED],
+	] as const
+	for (const [id, label, state, colour] of transport) {
+		presets[id] = {
+			type: 'simple',
+			name: label,
+			style: { text: label, size: 'auto', color: WHITE, bgcolor: BLACK },
+			steps: [{ down: [{ actionId: id, options: {} }], up: [] }],
+			feedbacks: [{ feedbackId: 'player_state', options: { state }, style: { bgcolor: colour, color: WHITE } }],
+		}
+	}
+	for (const [id, label] of [
+		['next', 'Next'],
+		['previous', 'Previous'],
+	] as const) {
+		presets[id] = {
+			type: 'simple',
+			name: label,
+			style: { text: label, size: 'auto', color: WHITE, bgcolor: BLACK },
+			steps: [{ down: [{ actionId: id, options: {} }], up: [] }],
+			feedbacks: [],
+		}
+	}
+	presets.volume_up = {
+		type: 'simple',
+		name: 'Volume up',
+		style: { text: 'Vol +\\n$(music:volume)', size: 'auto', color: WHITE, bgcolor: BLACK },
+		steps: [{ down: [{ actionId: 'volume_up', options: { step: 5 } }], up: [] }],
+		feedbacks: [],
+	}
+	presets.volume_down = {
+		type: 'simple',
+		name: 'Volume down',
+		style: { text: 'Vol -\\n$(music:volume)', size: 'auto', color: WHITE, bgcolor: BLACK },
+		steps: [{ down: [{ actionId: 'volume_down', options: { step: 5 } }], up: [] }],
+		feedbacks: [],
+	}
+	presets.now_playing = {
+		type: 'simple',
+		name: 'Now playing',
+		style: { text: '$(music:track)\\n$(music:artist)', size: 'auto', color: WHITE, bgcolor: BLACK },
+		steps: [{ down: [], up: [] }],
+		feedbacks: [],
+	}
+	presets.countdown = {
+		type: 'simple',
+		name: 'Time left (red under 10 seconds)',
+		style: { text: '$(music:remaining)', size: 'auto', color: WHITE, bgcolor: BLACK },
+		steps: [{ down: [], up: [] }],
+		feedbacks: [{ feedbackId: 'remaining_under', options: { seconds: 10 }, style: { bgcolor: RED, color: WHITE } }],
+	}
+
+	const playlistIds: string[] = []
+	for (const [i, c] of playlistChoices(self.playlists ?? []).entries()) {
+		if (c.label !== c.id) continue // ambiguous names cannot be played by name
+		const id = `playlist_${String(i)}`
+		playlistIds.push(id)
+		presets[id] = {
+			type: 'simple',
+			name: `Play ${c.id}`,
+			style: { text: c.id, size: 'auto', color: WHITE, bgcolor: BLACK },
+			steps: [{ down: [{ actionId: 'play_playlist', options: { playlist: c.id } }], up: [] }],
+			feedbacks: [{ feedbackId: 'playlist_is', options: { playlist: c.id }, style: { bgcolor: GREEN, color: WHITE } }],
+		}
+	}
 
 	const structure: CompanionPresetSection[] = [
 		{
@@ -15,30 +90,31 @@ export function UpdatePresets(self: ModuleInstance): void {
 					id: 'transport_buttons',
 					name: 'Transport',
 					type: 'simple',
-					presets: [...names],
+					presets: ['play', 'pause', 'stop', 'previous', 'next', 'volume_down', 'volume_up'],
+				},
+			],
+		},
+		{
+			id: 'status',
+			name: 'Now playing',
+			definitions: [
+				{
+					id: 'status_buttons',
+					name: 'Now playing and time left',
+					type: 'simple',
+					presets: ['now_playing', 'countdown'],
 				},
 			],
 		},
 	]
-
-	const presets: CompanionPresetDefinitions<ModuleSchema> = {}
-	for (const name of names) {
-		presets[name] = {
-			type: 'simple',
-			name: labels[name],
-			style: { text: labels[name], size: 'auto', color: 0xffffff, bgcolor: 0x000000 },
-			steps: [{ down: [{ actionId: name, options: {} }], up: [] }],
-			feedbacks:
-				name === 'play' || name === 'pause' || name === 'stop'
-					? [
-							{
-								feedbackId: 'player_state',
-								options: { state: name === 'play' ? 'playing' : name === 'pause' ? 'paused' : 'stopped' },
-								style: { bgcolor: 0x008800, color: 0xffffff },
-							},
-						]
-					: [],
-		}
+	if (playlistIds.length > 0) {
+		structure.push({
+			id: 'playlists',
+			name: 'Playlists',
+			description:
+				'One button per playlist on this Mac. They use the playlist name, so they also work on another Mac that has a playlist of the same name.',
+			definitions: [{ id: 'playlist_buttons', name: 'Playlists', type: 'simple', presets: playlistIds }],
+		})
 	}
 
 	self.setPresetDefinitions(structure, presets)

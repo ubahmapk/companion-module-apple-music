@@ -1,18 +1,35 @@
+import type { CompanionFeedbackDefinitions } from '@companion-module/base'
 import type ModuleInstance from './main.js'
 
 export type FeedbacksSchema = {
-	player_state: {
-		type: 'boolean'
-		options: { state: string }
-	}
+	player_state: { type: 'boolean'; options: { state: string } }
+	playlist_is: { type: 'boolean'; options: { playlist: string } }
+	song_is: { type: 'boolean'; options: { title: string; artist: string; id: string } }
+	remaining_under: { type: 'boolean'; options: { seconds: number } }
+	elapsed_at_least: { type: 'boolean'; options: { seconds: number } }
+	control_disabled: { type: 'boolean'; options: Record<string, never> }
 }
 
+const same = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase()
+const PERSISTENT_ID = /^[0-9A-F]{16}$/
+
 export function UpdateFeedbacks(self: ModuleInstance): void {
-	self.setFeedbackDefinitions({
+	const green = { bgcolor: 0x008800, color: 0xffffff }
+	const secondsField = {
+		id: 'seconds',
+		type: 'number',
+		label: 'Seconds',
+		default: 10,
+		min: 0,
+		max: 86400,
+		asInteger: true,
+	} as const
+
+	const defs: CompanionFeedbackDefinitions<FeedbacksSchema> = {
 		player_state: {
 			name: 'Player is in a state',
 			type: 'boolean',
-			defaultStyle: { bgcolor: 0x008800, color: 0xffffff },
+			defaultStyle: green,
 			options: [
 				{
 					id: 'state',
@@ -26,7 +43,72 @@ export function UpdateFeedbacks(self: ModuleInstance): void {
 					],
 				},
 			],
-			callback: (feedback) => self.playerState?.state === feedback.options.state,
+			callback: (f) => self.playerState?.state === f.options.state,
 		},
-	})
+		playlist_is: {
+			name: 'Playlist is playing',
+			type: 'boolean',
+			defaultStyle: green,
+			options: [
+				{
+					id: 'playlist',
+					type: 'textinput',
+					label: 'Playlist name (or id)',
+					default: '',
+					useVariables: true,
+				},
+			],
+			callback: (f) => {
+				const p = self.playerState?.playlist
+				const want = f.options.playlist.trim()
+				if (!p || want === '') return false
+				return PERSISTENT_ID.test(want) ? p.id === want : p.name === want
+			},
+		},
+		song_is: {
+			name: 'Song is playing',
+			type: 'boolean',
+			defaultStyle: green,
+			options: [
+				{ id: 'title', type: 'textinput', label: 'Title (exact)', default: '', useVariables: true },
+				{ id: 'artist', type: 'textinput', label: 'Artist (optional)', default: '', useVariables: true },
+				{ id: 'id', type: 'textinput', label: 'Song id (optional; used instead)', default: '', useVariables: true },
+			],
+			callback: (f) => {
+				const t = self.playerState?.track
+				if (!t) return false
+				if (f.options.id.trim() !== '') return t.id === f.options.id.trim()
+				if (f.options.title.trim() === '') return false
+				return same(t.name, f.options.title) && (f.options.artist.trim() === '' || same(t.artist, f.options.artist))
+			},
+		},
+		remaining_under: {
+			name: 'Time left is under (seconds)',
+			type: 'boolean',
+			defaultStyle: { bgcolor: 0xcc0000, color: 0xffffff },
+			options: [secondsField],
+			callback: (f) => {
+				const r = self.timing().remaining
+				return r !== undefined && r < f.options.seconds
+			},
+		},
+		elapsed_at_least: {
+			name: 'Time played is at least (seconds)',
+			type: 'boolean',
+			defaultStyle: green,
+			options: [secondsField],
+			callback: (f) => {
+				const e = self.timing().elapsed
+				return e !== undefined && e >= f.options.seconds
+			},
+		},
+		control_disabled: {
+			name: 'Remote control is switched off on the Mac',
+			type: 'boolean',
+			defaultStyle: { bgcolor: 0xcc6600, color: 0xffffff },
+			options: [],
+			callback: () => self.controlDisabled,
+		},
+	}
+	self.setFeedbackDefinitions(defs)
 }

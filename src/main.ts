@@ -1,12 +1,13 @@
 import { InstanceBase, InstanceStatus, type SomeCompanionConfigField } from '@companion-module/base'
 import { GetConfigFields, type ModuleConfig } from './config.js'
-import { UpdateVariableDefinitions, variableValues, type VariablesSchema } from './variables.js'
+import { UpdateVariableDefinitions, playerValues, type VariablesSchema } from './variables.js'
 import { UpgradeScripts } from './upgrades.js'
 import { UpdateActions, type ActionsSchema } from './actions.js'
 import { UpdateFeedbacks, type FeedbacksSchema } from './feedbacks.js'
 import { UpdatePresets } from './presets.js'
 import { BridgeClient, type LinkProblem } from './client.js'
-import type { Health, PlayerState } from './protocol.js'
+import type { Health, PlayerState, PlaylistRef } from './protocol.js'
+import { pickSong, project, resolvePlaylist, samePlaylists, type Timing } from './state.js'
 
 export type ModuleSchema = {
 	config: ModuleConfig
@@ -18,11 +19,35 @@ export type ModuleSchema = {
 
 export { UpgradeScripts }
 
+/** Companion gives an action 5 s; stay under it, and let the request carry on after. */
+const ACTION_BUDGET_MS = 4500
+/** Playing a song by title searches first; give up before sending if that took this long. */
+const SONG_DEADLINE_MS = 90_000
+const PLAYLIST_BACKOFF_MS = [1000, 2000, 5000, 10000, 10000]
+/** Reasons a read can succeed on a later try. */
+const RETRYABLE = new Set(['canceled', 'busy', 'timeout', 'not_running'])
+
+type Outcome = { ok: true } | { ok: false; code: string; message: string }
+
+const fail = (code: string, message: string): Outcome => ({ ok: false, code, message })
+
 export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 	config!: ModuleConfig // Set in init()
 	playerState: PlayerState | null = null
+	/** This Mac's playlists; undefined until first read. */
+	playlists: PlaylistRef[] | undefined
+	controlDisabled = false
+
 	#client: BridgeClient | undefined
 	#health: Health | undefined
+	#healthOk = false
+	#hadProblem = false
+	#stateAt = 0
+	#pendingVolume: number | undefined
+	#loadGeneration = 0
+	#life = new AbortController()
+	#ticker: ReturnType<typeof setInterval> | undefined
+	#published: Partial<VariablesSchema> = {}
 
 	constructor(internal: unknown) {
 		super(internal)
@@ -31,16 +56,24 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 	async init(config: ModuleConfig): Promise<void> {
 		this.config = config
 		this.UpdateAll()
+		this.#ticker = setInterval(() => {
+			this.#publish('tick')
+		}, 1000)
 		this.#connect()
 	}
 
 	async destroy(): Promise<void> {
+		clearInterval(this.#ticker)
+		this.#life.abort()
+		this.#loadGeneration++
 		this.#client?.stop()
 		this.#client = undefined
 	}
 
 	async configUpdated(config: ModuleConfig): Promise<void> {
 		this.config = config
+		this.playlists = undefined
+		this.UpdateAll()
 		this.#connect()
 	}
 
@@ -53,17 +86,37 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		UpdateFeedbacks(this)
 		UpdatePresets(this)
 		UpdateVariableDefinitions(this)
-		this.setVariableValues(variableValues(null))
+		this.#published = {}
+		this.setVariableValues({ control: 'unknown', last_result: '', last_error: '' })
+		this.#publish('event')
 	}
+
+	hasFeature(name: string): boolean {
+		return this.#client?.features.includes(name) ?? false
+	}
+
+	/** Where the song is now, counting time since the last report. */
+	timing(): Timing {
+		return project(this.playerState, this.#stateAt, Date.now())
+	}
+
+	// ---- connection and status ----
 
 	#connect(): void {
 		this.#client?.stop()
+		this.#life.abort()
+		this.#life = new AbortController()
+		this.#loadGeneration++
 		this.playerState = null
 		this.#health = undefined
-		this.#publish()
+		this.#healthOk = false
+		this.#hadProblem = false
+		this.controlDisabled = false
+		this.#pendingVolume = undefined
+		this.#publish('event')
 
-		const host = this.config.host.trim()
-		if (host === '' || !Number.isInteger(this.config.port)) {
+		const host = (this.config.host ?? '').trim()
+		if (host === '' || !Number.isInteger(this.config.port) || this.config.port < 1 || this.config.port > 65535) {
 			this.updateStatus(InstanceStatus.BadConfig, 'Enter the Mac address and the bridge port')
 			return
 		}
@@ -71,60 +124,254 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		this.#client = new BridgeClient(
 			{ host, port: this.config.port },
 			{
-				connecting: () => this.updateStatus(InstanceStatus.Connecting),
-				info: (info) => this.log('info', `Connected to apple-music-bridge ${info.version}`),
+				connecting: () => {
+					// Keep showing the last problem between retries instead of flashing "Connecting".
+					if (!this.#hadProblem) this.updateStatus(InstanceStatus.Connecting)
+				},
+				info: (info) => {
+					this.log('info', `Connected to apple-music-bridge ${info.version}`)
+					UpdateActions(this) // the options depend on what this bridge can do
+					void this.#loadPlaylists(false)
+				},
 				health: (h) => {
+					const wasOk = this.#healthOk
 					this.#health = h
+					this.#healthOk = h.ok
 					this.#applyHealth()
+					if (h.ok && !wasOk) void this.#loadPlaylists(false) // Music may have just been opened
 				},
 				state: (s) => {
-					this.playerState = s
-					this.#publish()
+					this.#applyState(s)
 				},
-				down: (p) => this.#linkDown(p),
-				log: (level, message) => this.log(level, message),
+				down: (p) => {
+					this.#linkDown(p)
+				},
+				log: (level, message) => {
+					this.log(level, message)
+				},
 			},
 		)
 		this.#client.start()
 	}
 
 	#linkDown(p: LinkProblem): void {
-		this.playerState = null
+		this.#hadProblem = true
+		this.#healthOk = false
 		this.#health = undefined
-		this.#publish()
-		const status =
-			p.kind === 'api' || p.kind === 'refused' || p.kind === 'rejected'
-				? InstanceStatus.BadConfig
-				: InstanceStatus.ConnectionFailure
-		this.updateStatus(status, p.message)
+		this.controlDisabled = false
+		this.#pendingVolume = undefined
+		this.playerState = null
+		this.#publish('event')
+		const bad = p.kind === 'api' || p.kind === 'refused' || p.kind === 'rejected'
+		this.updateStatus(bad ? InstanceStatus.BadConfig : InstanceStatus.ConnectionFailure, p.message)
 	}
 
 	#applyHealth(): void {
 		const h = this.#health
 		if (!h) return
-		if (h.ok) {
-			this.updateStatus(InstanceStatus.Ok)
-		} else if (h.error_code === 'not_running') {
+		this.controlDisabled = !h.control
+		this.#hadProblem = false
+		if (!h.ok && !h.error_code) {
+			// The bridge has not polled Music yet.
+			this.updateStatus(InstanceStatus.Connecting)
+		} else if (!h.ok && h.error_code === 'permission_denied') {
+			this.updateStatus(
+				InstanceStatus.InsufficientPermissions,
+				h.message ?? 'macOS has not allowed the bridge to control Music',
+			)
+		} else if (!h.ok && h.error_code === 'not_running') {
 			this.updateStatus(InstanceStatus.UnknownWarning, 'Music is not running on that Mac')
+		} else if (!h.ok) {
+			this.updateStatus(
+				InstanceStatus.UnknownWarning,
+				`${h.error_code ?? 'error'}: ${h.message ?? 'Music cannot be controlled'}`,
+			)
+		} else if (!h.control) {
+			this.updateStatus(InstanceStatus.UnknownWarning, 'Remote control is switched off on the Mac')
 		} else {
-			this.updateStatus(InstanceStatus.UnknownError, h.message ?? h.error_code ?? 'The bridge cannot control Music')
+			this.updateStatus(InstanceStatus.Ok)
 		}
-		this.#publish()
+		this.#publish('event')
 	}
 
-	#publish(): void {
-		this.setVariableValues(variableValues(this.playerState))
+	#applyState(s: PlayerState | null): void {
+		this.playerState = s
+		this.#stateAt = Date.now()
+		this.#pendingVolume = undefined
+		this.#publish('event')
+	}
+
+	/** Pushes only the variables that changed; feedbacks are re-checked when something did. */
+	#publish(origin: 'event' | 'tick'): void {
+		const t = this.timing()
+		const next: Partial<VariablesSchema> = {
+			...playerValues(this.playerState, t),
+			control: this.#health ? (this.#health.control ? 'on' : 'off') : 'unknown',
+		}
+		const changed: Partial<VariablesSchema> = {}
+		let timeChanged = false
+		for (const key of Object.keys(next) as (keyof VariablesSchema)[]) {
+			if (this.#published[key] !== next[key]) {
+				;(changed as Record<string, unknown>)[key] = next[key]
+				if (key === 'elapsed_seconds' || key === 'remaining_seconds') timeChanged = true
+			}
+		}
+		if (Object.keys(changed).length > 0) {
+			this.#published = next
+			this.setVariableValues(changed)
+		}
+		if (origin === 'event') this.checkAllFeedbacks()
+		else if (timeChanged) this.checkFeedbacks('remaining_under', 'elapsed_at_least')
+	}
+
+	// ---- playlists ----
+
+	#setPlaylists(list: PlaylistRef[]): void {
+		if (samePlaylists(this.playlists, list)) return
+		this.playlists = list
+		UpdateActions(this)
+		UpdatePresets(this)
 		this.checkAllFeedbacks()
 	}
 
-	/** Sends one command to the bridge; a failure is logged and shown, and the action stops there. */
-	async send(name: string, args: Record<string, unknown> = {}): Promise<void> {
-		if (!this.#client) throw new Error('Not connected to the bridge')
-		const result = await this.#client.command(name, args)
-		if (!result.ok) {
-			const why = result.message ?? result.error_code ?? 'unknown error'
-			this.log('warn', `${name} failed: ${why}`)
-			throw new Error(why)
+	async #wait(ms: number): Promise<void> {
+		const signal = this.#life.signal
+		return new Promise((resolve) => {
+			const timer = setTimeout(done, ms)
+			function done(): void {
+				clearTimeout(timer)
+				signal.removeEventListener('abort', done)
+				resolve()
+			}
+			signal.addEventListener('abort', done, { once: true })
+		})
+	}
+
+	/** Reads the playlists, retrying while the bridge says to try again later. A newer load replaces this one. */
+	async #loadPlaylists(refresh: boolean): Promise<Outcome> {
+		const client = this.#client
+		if (!client) return fail('unreachable', 'Not connected to the bridge')
+		const generation = ++this.#loadGeneration
+		for (let attempt = 0; ; attempt++) {
+			const r = await client.playlists(refresh)
+			if (generation !== this.#loadGeneration || client !== this.#client)
+				return fail('canceled', 'Replaced by a newer request')
+			if (r.ok) {
+				this.#setPlaylists(r.data)
+				return { ok: true }
+			}
+			if (!RETRYABLE.has(r.error_code) || attempt >= PLAYLIST_BACKOFF_MS.length) {
+				this.log('warn', `Could not read the playlists: ${r.message}`)
+				return fail(r.error_code, r.message)
+			}
+			await this.#wait(PLAYLIST_BACKOFF_MS[attempt])
+			if (generation !== this.#loadGeneration) return fail('canceled', 'Replaced by a newer request')
 		}
+	}
+
+	// ---- actions ----
+
+	#record(label: string, o: Outcome): void {
+		if (!o.ok) this.log('warn', `${label} failed: ${o.message}`)
+		this.setVariableValues({ last_result: o.ok ? 'ok' : o.code, last_error: o.ok ? '' : o.message })
+	}
+
+	/**
+	 * Runs an action's work. The callback waits up to the budget, then returns while the work carries
+	 * on. Every outcome is recorded; a failure inside the budget also throws so Companion shows it.
+	 */
+	async #perform(label: string, work: () => Promise<Outcome>): Promise<void> {
+		if (!this.#client) throw new Error('Not connected to the bridge')
+		const done = work()
+			.catch((e: unknown): Outcome => fail('internal', e instanceof Error ? e.message : String(e)))
+			.then((o) => {
+				this.#record(label, o)
+				return o
+			})
+		let timer: ReturnType<typeof setTimeout> | undefined
+		try {
+			const early = await Promise.race([
+				done,
+				new Promise<undefined>((resolve) => {
+					timer = setTimeout(() => {
+						resolve(undefined)
+					}, ACTION_BUDGET_MS)
+				}),
+			])
+			if (early && !early.ok) throw new Error(early.message)
+		} finally {
+			clearTimeout(timer)
+		}
+	}
+
+	async #command(name: string, args: Record<string, unknown> = {}): Promise<Outcome> {
+		const client = this.#client
+		if (!client) return fail('unreachable', 'Not connected to the bridge')
+		const r = await client.command(name, args)
+		if (r.state) this.#applyState(r.state) // the reply carries the new state
+		if (r.ok) return { ok: true }
+		return fail(r.error_code ?? 'error', r.message ?? r.error_code ?? 'unknown error')
+	}
+
+	async sendSimple(name: string): Promise<void> {
+		return this.#perform(name, async () => this.#command(name))
+	}
+
+	async setVolume(level: number): Promise<void> {
+		return this.#perform('volume', async () => this.#command('volume', { level }))
+	}
+
+	/** Steps from the last known volume, or from the pending target when presses come quickly. */
+	async stepVolume(delta: number): Promise<void> {
+		const base = this.#pendingVolume ?? this.playerState?.volume
+		if (base === undefined) return Promise.reject(new Error('The volume is not known yet'))
+		const target = Math.min(100, Math.max(0, Math.round(base + delta)))
+		this.#pendingVolume = target
+		return this.#perform('volume', async () => {
+			const o = await this.#command('volume', { level: target })
+			if (this.#pendingVolume === target) this.#pendingVolume = undefined
+			return o
+		})
+	}
+
+	async seek(seconds: number): Promise<void> {
+		return this.#perform('seek', async () => this.#command('seek', { seconds }))
+	}
+
+	async playPlaylist(name: string): Promise<void> {
+		return this.#perform('play_playlist', async () => {
+			const r = resolvePlaylist(this.playlists, name)
+			if (!r.ok) return fail('not_found', r.message)
+			return this.#command('play_playlist', { id: r.id })
+		})
+	}
+
+	async playSong(o: { title: string; artist: string; id: string; once: boolean }): Promise<void> {
+		return this.#perform('play_song', async () => {
+			const client = this.#client
+			if (!client) return fail('unreachable', 'Not connected to the bridge')
+			if (o.once && !this.hasFeature('play_track_once')) {
+				return fail('bad_args', 'This bridge is too old to play one song and stop; update it')
+			}
+			const started = Date.now()
+			let id = o.id.trim()
+			if (id === '') {
+				if (o.title.trim() === '') return fail('bad_args', 'No song title or id given')
+				let found = await client.search(o.title.trim())
+				if (!found.ok && found.error_code === 'canceled') found = await client.search(o.title.trim())
+				if (!found.ok) return fail(found.error_code, found.message)
+				const pick = pickSong(found.data, o.title, o.artist)
+				if (!pick.ok) return fail('not_found', pick.message)
+				id = pick.id
+			}
+			if (Date.now() - started > SONG_DEADLINE_MS) {
+				return fail('timeout', 'Searching took too long, so the song was not played')
+			}
+			return this.#command('play_track', o.once ? { id, once: true } : { id })
+		})
+	}
+
+	async refreshPlaylists(): Promise<void> {
+		return this.#perform('refresh_playlists', async () => this.#loadPlaylists(true))
 	}
 }

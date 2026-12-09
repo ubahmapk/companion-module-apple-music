@@ -22,6 +22,19 @@ async function fakeBridge(info: Partial<BridgeInfo> = {}): Promise<Fake> {
 		} else if (req.url === '/v1/events') {
 			res.writeHead(200, { 'Content-Type': 'text/event-stream' })
 			fake.streams.push(res)
+		} else if (req.url?.startsWith('/v1/playlists')) {
+			res.setHeader('Content-Type', 'application/json')
+			const refresh = req.url.includes('refresh=true')
+			res.end(JSON.stringify({ ok: true, data: [{ id: '00000000000000B1', name: refresh ? 'Fresh' : 'Cached' }] }))
+		} else if (req.url?.startsWith('/v1/search')) {
+			res.setHeader('Content-Type', 'application/json')
+			const q = new URL(req.url, 'http://x').searchParams.get('q')
+			if (q === 'busy') {
+				res.statusCode = 409
+				res.end(JSON.stringify({ ok: false, error_code: 'busy', message: 'try again' }))
+			} else {
+				res.end(JSON.stringify({ ok: true, data: [{ id: '00000000000000A1', name: q, artist: 'A', album: 'B' }] }))
+			}
 		} else if (req.url === '/v1/command') {
 			let body = ''
 			req.on('data', (c: Buffer) => (body += c.toString()))
@@ -152,6 +165,40 @@ describe('BridgeClient', () => {
 		expect((await entry.client.command('play')).ok).toBe(true)
 		const failed = await entry.client.command('bad')
 		expect(failed).toMatchObject({ ok: false, error_code: 'not_found' })
+	})
+
+	it('reads playlists, asking the bridge to refresh only when told to', async () => {
+		const fake = await fakeBridge()
+		const entry: (typeof open)[number] = { fake }
+		open.push(entry)
+		entry.client = new BridgeClient({ host: '127.0.0.1', port: fake.port }, noop)
+		expect(await entry.client.playlists(false)).toEqual({
+			ok: true,
+			data: [{ id: '00000000000000B1', name: 'Cached' }],
+		})
+		expect(await entry.client.playlists(true)).toEqual({ ok: true, data: [{ id: '00000000000000B1', name: 'Fresh' }] })
+	})
+
+	it('searches with the text encoded, and returns failures with their code', async () => {
+		const fake = await fakeBridge()
+		const entry: (typeof open)[number] = { fake }
+		open.push(entry)
+		entry.client = new BridgeClient({ host: '127.0.0.1', port: fake.port }, noop)
+		const hit = await entry.client.search('Rock & Roll #1')
+		expect(hit).toMatchObject({ ok: true, data: [{ name: 'Rock & Roll #1' }] })
+		expect(await entry.client.search('busy')).toMatchObject({ ok: false, error_code: 'busy' })
+	})
+
+	it('reports a failed read when nothing is listening', async () => {
+		const fake = await fakeBridge()
+		const entry: (typeof open)[number] = { fake }
+		open.push(entry)
+		const port = fake.port
+		await new Promise<void>((r) => fake.server.close(() => r()))
+		fake.server = createServer()
+		entry.client = new BridgeClient({ host: '127.0.0.1', port }, noop)
+		expect(await entry.client.playlists(false)).toMatchObject({ ok: false, error_code: 'unreachable' })
+		fake.server.close()
 	})
 
 	it('reports a command timeout', async () => {
