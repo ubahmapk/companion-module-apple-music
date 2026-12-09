@@ -60,7 +60,7 @@ export function UpdateActions(self: ModuleInstance): void {
 	const defs: CompanionActionDefinitions<ActionsSchema> = {
 		play: { name: 'Play', options: [], callback: async () => self.sendSimple('play') },
 		pause: { name: 'Pause', options: [], callback: async () => self.sendSimple('pause') },
-		stop: { name: 'Stop (unload the track)', options: [], callback: async () => self.sendSimple('stop') },
+		stop: { name: 'Clear (stop and unload the track)', options: [], callback: async () => self.sendSimple('stop') },
 		toggle: { name: 'Play or pause', options: [], callback: async () => self.sendSimple('toggle') },
 		next: { name: 'Next track', options: [], callback: async () => self.sendSimple('next') },
 		previous: { name: 'Previous track', options: [], callback: async () => self.sendSimple('previous') },

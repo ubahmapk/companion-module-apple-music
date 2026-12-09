@@ -8,6 +8,7 @@ const BLACK = 0x000000
 const GREEN = 0x008800
 const YELLOW = 0xcc9900
 const RED = 0xcc0000
+const GREY = 0x999999
 
 /** Red, with the reason as the button text, for a few seconds after this action fails. */
 const failed = (action: string) =>
@@ -23,7 +24,7 @@ export function UpdatePresets(self: ModuleInstance): void {
 	const transport = [
 		['play', 'Play', 'playing', GREEN],
 		['pause', 'Pause', 'paused', YELLOW],
-		['stop', 'Stop', 'stopped', RED],
+		['stop', 'Clear', 'stopped', RED],
 	] as const
 	for (const [id, label, state, colour] of transport) {
 		presets[id] = {
@@ -68,14 +69,17 @@ export function UpdatePresets(self: ModuleInstance): void {
 		name: 'Now playing',
 		style: { text: '$(music:track)\\n$(music:artist)', size: 'auto', color: WHITE, bgcolor: BLACK },
 		steps: [{ down: [], up: [] }],
-		feedbacks: [],
+		feedbacks: [{ feedbackId: 'no_track', options: {}, style: { text: 'NOW\\nPLAYING', color: GREY } }],
 	}
 	presets.countdown = {
 		type: 'simple',
 		name: 'Time left (red under 10 seconds)',
 		style: { text: '$(music:remaining)', size: 'auto', color: WHITE, bgcolor: BLACK },
 		steps: [{ down: [], up: [] }],
-		feedbacks: [{ feedbackId: 'remaining_under', options: { seconds: 10 }, style: { bgcolor: RED, color: WHITE } }],
+		feedbacks: [
+			{ feedbackId: 'no_track', options: {}, style: { text: 'TIME\\nLEFT', color: GREY } },
+			{ feedbackId: 'remaining_under', options: { seconds: 10 }, style: { bgcolor: RED, color: WHITE } },
+		],
 	}
 
 	const playlistIds: string[] = []

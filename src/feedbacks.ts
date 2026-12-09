@@ -10,6 +10,7 @@ export type FeedbacksSchema = {
 	elapsed_at_least: { type: 'boolean'; options: { seconds: number } }
 	control_disabled: { type: 'boolean'; options: Record<string, never> }
 	action_failed: { type: 'boolean'; options: { action: string } }
+	no_track: { type: 'boolean'; options: Record<string, never> }
 }
 
 const same = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase()
@@ -110,6 +111,15 @@ export function UpdateFeedbacks(self: ModuleInstance): void {
 			defaultStyle: { bgcolor: 0xcc6600, color: 0xffffff },
 			options: [],
 			callback: () => self.controlDisabled,
+		},
+		no_track: {
+			name: 'Nothing is loaded in Music',
+			description:
+				'True when no song is loaded, or the Mac cannot be reached. The presets use it to show a label on the Now playing and Time left buttons while they would otherwise be blank.',
+			type: 'boolean',
+			defaultStyle: { color: 0x999999 },
+			options: [],
+			callback: () => !self.playerState?.track,
 		},
 		action_failed: {
 			name: 'An action just failed (for about 3 seconds)',

@@ -14,7 +14,7 @@ The connection status shows whether the bridge can be reached, whether Music is 
 
 ### Actions
 
-- Play, Pause, Play or pause, Stop (unloads the track), Next track, Previous track, Open Music.
+- Play, Pause, Play or pause, Clear (stops and unloads the track, so nothing is loaded until you choose something), Next track, Previous track, Open Music.
 - Set volume, Volume up, Volume down.
 - Jump to a time in the song.
 - **Play playlist**: choose by name. Buttons that use a playlist name also work on another Mac that has a playlist with the same name. If two playlists share a name, nothing plays and the action reports why; rename one in Music.

@@ -28,8 +28,17 @@ describe('describeFailure', () => {
 		expect(describeFailure('play', 'not_confirmed', 'x', null).short).toBe('Did not\ntake effect')
 	})
 
-	it('does not say nothing to play for other actions', () => {
-		expect(describeFailure('next', 'not_confirmed', 'x', stopped).short).toBe('Did not\ntake effect')
+	it('says nothing is loaded for Next and Previous on a Music with no track', () => {
+		for (const action of ['next', 'previous']) {
+			const w = describeFailure(action, 'not_confirmed', 'x', stopped)
+			expect(w.short, action).toBe('Nothing\nloaded')
+			expect(w.long, action).toMatch(/Nothing is loaded/)
+		}
+	})
+
+	it('does not claim that for other actions, or when a track is loaded', () => {
+		expect(describeFailure('pause', 'not_confirmed', 'x', stopped).short).toBe('Did not\ntake effect')
+		expect(describeFailure('next', 'not_confirmed', 'x', paused).short).toBe('Did not\ntake effect')
 	})
 
 	it('has plain words for each known code, and keeps the bridge text for the rest', () => {

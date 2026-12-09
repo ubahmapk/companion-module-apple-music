@@ -16,7 +16,7 @@ export const FAILURE_ACTIONS: { id: string; label: string }[] = [
 	{ id: 'any', label: 'Any action' },
 	{ id: 'play', label: 'Play' },
 	{ id: 'pause', label: 'Pause' },
-	{ id: 'stop', label: 'Stop' },
+	{ id: 'stop', label: 'Clear' },
 	{ id: 'toggle', label: 'Play or pause' },
 	{ id: 'next', label: 'Next track' },
 	{ id: 'previous', label: 'Previous track' },
@@ -41,8 +41,16 @@ export function describeFailure(
 	message: string,
 	state: PlayerState | null,
 ): FailureWording {
-	if (code === 'not_confirmed' && (action === 'play' || action === 'toggle') && nothingLoaded(state)) {
-		return { short: 'Nothing\nto play', long: 'Nothing to play. Choose a song or playlist in Music first.' }
+	if (code === 'not_confirmed' && nothingLoaded(state)) {
+		if (action === 'play' || action === 'toggle') {
+			return { short: 'Nothing\nto play', long: 'Nothing to play. Choose a song or playlist in Music first.' }
+		}
+		if (action === 'next' || action === 'previous') {
+			return {
+				short: 'Nothing\nloaded',
+				long: 'Nothing is loaded in Music, so there is no next or previous song. Choose a song or playlist first.',
+			}
+		}
 	}
 	switch (code) {
 		case 'not_confirmed':
