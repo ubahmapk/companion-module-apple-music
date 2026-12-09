@@ -60,11 +60,10 @@ export function UpdateActions(self: ModuleInstance): void {
 	const defs: CompanionActionDefinitions<ActionsSchema> = {
 		play: { name: 'Play', options: [], callback: async () => self.sendSimple('play') },
 		pause: { name: 'Pause', options: [], callback: async () => self.sendSimple('pause') },
-		// The bridge calls this command `stop`; the module calls it Clear.
 		clear: {
 			name: 'Clear (stop and unload the track)',
 			options: [],
-			callback: async () => self.sendSimple('stop', 'clear'),
+			callback: async () => self.sendSimple('clear'),
 		},
 		toggle: { name: 'Play or pause', options: [], callback: async () => self.sendSimple('toggle') },
 		next: { name: 'Next track', options: [], callback: async () => self.sendSimple('next') },

@@ -345,9 +345,8 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		return fail(r.error_code ?? 'error', r.message ?? r.error_code ?? 'unknown error')
 	}
 
-	/** `name` is the bridge's command; `label` is what the module calls the action when it reports a result. */
-	async sendSimple(name: string, label = name): Promise<void> {
-		return this.#perform(label, async () => this.#command(name))
+	async sendSimple(name: string): Promise<void> {
+		return this.#perform(name, async () => this.#command(name))
 	}
 
 	async setVolume(level: number): Promise<void> {
