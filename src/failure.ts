@@ -1,0 +1,85 @@
+import type { PlayerState } from './protocol.js'
+
+/** How long a button shows that its action failed. */
+export const FAILURE_HOLD_MS = 3000
+
+/** What the person at the Companion screen sees when an action fails. */
+export type FailureWording = {
+	/** For a button: short, so it fits. */
+	short: string
+	/** For Companion's own error display and the log: a full sentence. */
+	long: string
+}
+
+/** The actions a feedback can be limited to, as the module names them when it records a result. */
+export const FAILURE_ACTIONS: { id: string; label: string }[] = [
+	{ id: 'any', label: 'Any action' },
+	{ id: 'play', label: 'Play' },
+	{ id: 'pause', label: 'Pause' },
+	{ id: 'clear', label: 'Clear' },
+	{ id: 'toggle', label: 'Play or pause' },
+	{ id: 'next', label: 'Next track' },
+	{ id: 'previous', label: 'Previous track' },
+	{ id: 'open', label: 'Open Music' },
+	{ id: 'volume', label: 'Volume' },
+	{ id: 'seek', label: 'Seek' },
+	{ id: 'play_playlist', label: 'Play a playlist' },
+	{ id: 'play_song', label: 'Play a song' },
+	{ id: 'refresh_playlists', label: 'Refresh playlists' },
+]
+
+const nothingLoaded = (s: PlayerState | null): boolean => s !== null && s.state === 'stopped' && !s.track
+
+/**
+ * Plain words for a failed action. `message` is the bridge's own text, kept as a fallback so a code
+ * we have not seen still says something. A Play that changed nothing is reported, not worked around:
+ * choosing what to play is the operator's decision.
+ */
+export function describeFailure(
+	action: string,
+	code: string,
+	message: string,
+	state: PlayerState | null,
+): FailureWording {
+	if (code === 'not_confirmed' && nothingLoaded(state)) {
+		if (action === 'play' || action === 'toggle') {
+			return { short: 'Nothing\nto play', long: 'Nothing to play. Choose a song or playlist in Music first.' }
+		}
+		if (action === 'next' || action === 'previous') {
+			return {
+				short: 'Nothing\nloaded',
+				long: 'Nothing is loaded in Music, so there is no next or previous song. Choose a song or playlist first.',
+			}
+		}
+	}
+	switch (code) {
+		case 'not_confirmed':
+			return {
+				short: 'Did not\ntake effect',
+				long: 'Music accepted the command, but nothing changed. Check Music on that Mac.',
+			}
+		case 'not_running':
+			return { short: 'Music is\nnot open', long: 'Music is not open on that Mac.' }
+		case 'permission_denied':
+			return {
+				short: 'Music\nblocked',
+				long: 'macOS has not allowed the bridge to control Music. Allow it in System Settings, Privacy & Security, Automation.',
+			}
+		case 'control_disabled':
+			return { short: 'Control\nis off', long: 'Remote control is switched off in the bridge on that Mac.' }
+		case 'not_found':
+			return { short: 'Not\nfound', long: message }
+		case 'timeout':
+			return { short: 'No\nanswer', long: 'The Mac did not answer in time.' }
+		case 'busy':
+			return { short: 'Busy,\ntry again', long: 'The bridge was busy with another request. Try again.' }
+		case 'unreachable':
+			return { short: 'Not\nconnected', long: 'Not connected to the bridge.' }
+		case 'bridge_too_old':
+			return { short: 'Update\nbridge', long: 'The bridge on that Mac is too old for this action. Update it.' }
+		case 'bad_args':
+			return { short: 'Check the\nbutton', long: message }
+		default:
+			return { short: 'Failed', long: message }
+	}
+}

@@ -7,7 +7,7 @@ type NoOptions = Record<string, never>
 export type ActionsSchema = {
 	play: { options: NoOptions }
 	pause: { options: NoOptions }
-	stop: { options: NoOptions }
+	clear: { options: NoOptions }
 	toggle: { options: NoOptions }
 	next: { options: NoOptions }
 	previous: { options: NoOptions }
@@ -60,7 +60,11 @@ export function UpdateActions(self: ModuleInstance): void {
 	const defs: CompanionActionDefinitions<ActionsSchema> = {
 		play: { name: 'Play', options: [], callback: async () => self.sendSimple('play') },
 		pause: { name: 'Pause', options: [], callback: async () => self.sendSimple('pause') },
-		stop: { name: 'Stop (unload the track)', options: [], callback: async () => self.sendSimple('stop') },
+		clear: {
+			name: 'Clear (stop and unload the track)',
+			options: [],
+			callback: async () => self.clear(),
+		},
 		toggle: { name: 'Play or pause', options: [], callback: async () => self.sendSimple('toggle') },
 		next: { name: 'Next track', options: [], callback: async () => self.sendSimple('next') },
 		previous: { name: 'Previous track', options: [], callback: async () => self.sendSimple('previous') },

@@ -8,6 +8,7 @@ import { UpdatePresets } from './presets.js'
 import { BridgeClient, type LinkProblem } from './client.js'
 import type { Health, PlayerState, PlaylistRef } from './protocol.js'
 import { pickSong, project, resolvePlaylist, samePlaylists, type Timing } from './state.js'
+import { describeFailure, FAILURE_HOLD_MS, type FailureWording } from './failure.js'
 
 export type ModuleSchema = {
 	config: ModuleConfig
@@ -48,6 +49,8 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 	#life = new AbortController()
 	#ticker: ReturnType<typeof setInterval> | undefined
 	#published: Partial<VariablesSchema> = {}
+	#failure: { action: string } | undefined
+	#failureTimer: ReturnType<typeof setTimeout> | undefined
 
 	constructor(internal: unknown) {
 		super(internal)
@@ -64,6 +67,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 
 	async destroy(): Promise<void> {
 		clearInterval(this.#ticker)
+		clearTimeout(this.#failureTimer)
 		this.#life.abort()
 		this.#loadGeneration++
 		this.#client?.stop()
@@ -87,7 +91,9 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		UpdatePresets(this)
 		UpdateVariableDefinitions(this)
 		this.#published = {}
-		this.setVariableValues({ control: 'unknown', last_result: '', last_error: '' })
+		this.#failure = undefined
+		clearTimeout(this.#failureTimer)
+		this.setVariableValues({ control: 'unknown', last_result: '', last_error: '', failure_text: '' })
 		this.#publish('event')
 	}
 
@@ -271,9 +277,38 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 
 	// ---- actions ----
 
-	#record(label: string, o: Outcome): void {
-		if (!o.ok) this.log('warn', `${label} failed: ${o.message}`)
-		this.setVariableValues({ last_result: o.ok ? 'ok' : o.code, last_error: o.ok ? '' : o.message })
+	/** Whether the last action failed a moment ago; `any` matches every action. Read by the feedback. */
+	failedRecently(action: string): boolean {
+		return this.#failure !== undefined && (action === 'any' || action === this.#failure.action)
+	}
+
+	#clearFailure(): void {
+		clearTimeout(this.#failureTimer)
+		if (this.#failure === undefined) return
+		this.#failure = undefined
+		this.setVariableValues({ failure_text: '' })
+		this.checkFeedbacks('action_failed')
+	}
+
+	/** Records the outcome where the admin can see it: variables, the button feedback, and the log. */
+	#record(label: string, o: Outcome): FailureWording | undefined {
+		if (o.ok) {
+			this.setVariableValues({ last_result: 'ok', last_error: '' })
+			this.#clearFailure()
+			return undefined
+		}
+		const words = describeFailure(label, o.code, o.message, this.playerState)
+		this.log('warn', `${label} failed (${o.code}): ${words.long}`)
+		this.setVariableValues({ last_result: o.code, last_error: words.long })
+		if (o.code === 'canceled') return words // replaced by a newer request: nothing for the admin to see
+		clearTimeout(this.#failureTimer)
+		this.#failure = { action: label }
+		this.setVariableValues({ failure_text: words.short })
+		this.checkFeedbacks('action_failed')
+		this.#failureTimer = setTimeout(() => {
+			this.#clearFailure()
+		}, FAILURE_HOLD_MS)
+		return words
 	}
 
 	/**
@@ -284,10 +319,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		if (!this.#client) throw new Error('Not connected to the bridge')
 		const done = work()
 			.catch((e: unknown): Outcome => fail('internal', e instanceof Error ? e.message : String(e)))
-			.then((o) => {
-				this.#record(label, o)
-				return o
-			})
+			.then((o) => ({ o, words: this.#record(label, o) }))
 		let timer: ReturnType<typeof setTimeout> | undefined
 		try {
 			const early = await Promise.race([
@@ -298,7 +330,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 					}, ACTION_BUDGET_MS)
 				}),
 			])
-			if (early && !early.ok) throw new Error(early.message)
+			if (early && !early.o.ok) throw new Error(early.words?.long ?? early.o.message)
 		} finally {
 			clearTimeout(timer)
 		}
@@ -315,6 +347,14 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 
 	async sendSimple(name: string): Promise<void> {
 		return this.#perform(name, async () => this.#command(name))
+	}
+
+	/** Stops playback and unloads the track. Older bridges called this `stop`, so ask first. */
+	async clear(): Promise<void> {
+		return this.#perform('clear', async () => {
+			if (!this.hasFeature('clear')) return fail('bridge_too_old', 'This bridge is too old to Clear; update it')
+			return this.#command('clear')
+		})
 	}
 
 	async setVolume(level: number): Promise<void> {

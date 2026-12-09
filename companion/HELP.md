@@ -14,24 +14,24 @@ The connection status shows whether the bridge can be reached, whether Music is 
 
 ### Actions
 
-- Play, Pause, Play or pause, Stop (unloads the track), Next track, Previous track, Open Music.
+- Play, Pause, Play or pause, Clear (stops and unloads the track, so nothing is loaded until you choose something), Next track, Previous track, Open Music.
 - Set volume, Volume up, Volume down.
 - Jump to a time in the song.
 - **Play playlist**: choose by name. Buttons that use a playlist name also work on another Mac that has a playlist with the same name. If two playlists share a name, nothing plays and the action reports why; rename one in Music.
 - **Play song**: type the exact title (and the artist if the title is common). Only songs in this Mac's library can be found. If more than one song matches, or the search is too broad to be sure, nothing plays and the action reports why; give the artist, or use the song's id. Tick "Stop after this song" to play just that song.
 - Refresh the playlist list (it is also read when the connection starts and when Music is opened).
 
-A failed action shows an error in Companion and is also recorded in the `last_result` and `last_error` variables.
+A failed action shows an error in Companion and is also recorded in the `last_result` and `last_error` variables. The transport and volume presets also turn the button red for about 3 seconds and show the reason, such as "Nothing to play" when Music has no song loaded. The module reports that and does nothing else: it never chooses music for you. For your own buttons, add the feedback "An action just failed" and put `failure_text` in its button text.
 
 ### Feedbacks
 
-Player is in a state; playlist is playing; song is playing; time left is under N seconds; time played is at least N seconds; remote control is switched off.
+Player is in a state; playlist is playing; song is playing; time left is under N seconds; time played is at least N seconds; remote control is switched off; an action just failed.
 
 The time feedbacks can be used as triggers, for example to start the next playlist when a song is nearly over. They are accurate to about a second or two. They are not SMPTE timecode.
 
 ### Variables
 
-`state`, `track`, `artist`, `album`, `playlist`, `volume`, `duration`, `elapsed`, `remaining` (as m:ss), `duration_seconds`, `elapsed_seconds`, `remaining_seconds`, `control`, `last_result`, `last_error`.
+`state`, `track`, `artist`, `album`, `playlist`, `volume`, `duration`, `elapsed`, `remaining` (as m:ss), `duration_seconds`, `elapsed_seconds`, `remaining_seconds`, `control`, `last_result`, `last_error`, `failure_text`.
 
 ### Presets
 

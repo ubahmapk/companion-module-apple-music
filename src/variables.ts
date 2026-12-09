@@ -18,6 +18,7 @@ export type VariablesSchema = {
 	control: string
 	last_result: string
 	last_error: string
+	failure_text: string
 }
 
 export function UpdateVariableDefinitions(self: ModuleInstance): void {
@@ -37,6 +38,7 @@ export function UpdateVariableDefinitions(self: ModuleInstance): void {
 		control: { name: 'Remote control (on, off)' },
 		last_result: { name: 'Result of the last action (ok, or the failure code)' },
 		last_error: { name: 'Message for the last failed action' },
+		failure_text: { name: 'Short text for a button while its action has just failed (blank otherwise)' },
 	})
 }
 
