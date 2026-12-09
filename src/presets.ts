@@ -9,6 +9,14 @@ const GREEN = 0x008800
 const YELLOW = 0xcc9900
 const RED = 0xcc0000
 
+/** Red, with the reason as the button text, for a few seconds after this action fails. */
+const failed = (action: string) =>
+	({
+		feedbackId: 'action_failed',
+		options: { action },
+		style: { bgcolor: RED, color: WHITE, text: '$(music:failure_text)' },
+	}) as const
+
 export function UpdatePresets(self: ModuleInstance): void {
 	const presets: CompanionPresetDefinitions<ModuleSchema> = {}
 
@@ -23,7 +31,10 @@ export function UpdatePresets(self: ModuleInstance): void {
 			name: label,
 			style: { text: label, size: 'auto', color: WHITE, bgcolor: BLACK },
 			steps: [{ down: [{ actionId: id, options: {} }], up: [] }],
-			feedbacks: [{ feedbackId: 'player_state', options: { state }, style: { bgcolor: colour, color: WHITE } }],
+			feedbacks: [
+				{ feedbackId: 'player_state', options: { state }, style: { bgcolor: colour, color: WHITE } },
+				failed(id),
+			],
 		}
 	}
 	for (const [id, label] of [
@@ -35,7 +46,7 @@ export function UpdatePresets(self: ModuleInstance): void {
 			name: label,
 			style: { text: label, size: 'auto', color: WHITE, bgcolor: BLACK },
 			steps: [{ down: [{ actionId: id, options: {} }], up: [] }],
-			feedbacks: [],
+			feedbacks: [failed(id)],
 		}
 	}
 	presets.volume_up = {
@@ -43,14 +54,14 @@ export function UpdatePresets(self: ModuleInstance): void {
 		name: 'Volume up',
 		style: { text: 'Vol +\\n$(music:volume)', size: 'auto', color: WHITE, bgcolor: BLACK },
 		steps: [{ down: [{ actionId: 'volume_up', options: { step: 5 } }], up: [] }],
-		feedbacks: [],
+		feedbacks: [failed('volume')],
 	}
 	presets.volume_down = {
 		type: 'simple',
 		name: 'Volume down',
 		style: { text: 'Vol -\\n$(music:volume)', size: 'auto', color: WHITE, bgcolor: BLACK },
 		steps: [{ down: [{ actionId: 'volume_down', options: { step: 5 } }], up: [] }],
-		feedbacks: [],
+		feedbacks: [failed('volume')],
 	}
 	presets.now_playing = {
 		type: 'simple',

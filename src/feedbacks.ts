@@ -1,5 +1,6 @@
 import type { CompanionFeedbackDefinitions } from '@companion-module/base'
 import type ModuleInstance from './main.js'
+import { FAILURE_ACTIONS } from './failure.js'
 
 export type FeedbacksSchema = {
 	player_state: { type: 'boolean'; options: { state: string } }
@@ -8,6 +9,7 @@ export type FeedbacksSchema = {
 	remaining_under: { type: 'boolean'; options: { seconds: number } }
 	elapsed_at_least: { type: 'boolean'; options: { seconds: number } }
 	control_disabled: { type: 'boolean'; options: Record<string, never> }
+	action_failed: { type: 'boolean'; options: { action: string } }
 }
 
 const same = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase()
@@ -108,6 +110,23 @@ export function UpdateFeedbacks(self: ModuleInstance): void {
 			defaultStyle: { bgcolor: 0xcc6600, color: 0xffffff },
 			options: [],
 			callback: () => self.controlDisabled,
+		},
+		action_failed: {
+			name: 'An action just failed (for about 3 seconds)',
+			description:
+				"Turns the button red when an action fails, for example Play with nothing loaded. Set the button text to $(<connection name>:failure_text) in this feedback's style to say why.",
+			type: 'boolean',
+			defaultStyle: { bgcolor: 0xcc0000, color: 0xffffff },
+			options: [
+				{
+					id: 'action',
+					type: 'dropdown',
+					label: 'Which action',
+					default: 'any',
+					choices: FAILURE_ACTIONS,
+				},
+			],
+			callback: (f) => self.failedRecently(f.options.action),
 		},
 	}
 	self.setFeedbackDefinitions(defs)

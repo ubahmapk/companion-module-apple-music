@@ -1,0 +1,90 @@
+/* eslint-disable n/no-unpublished-import -- tests run only in development */
+import { describe, expect, it } from 'vitest'
+import { describeFailure, FAILURE_ACTIONS, FAILURE_HOLD_MS } from './failure.js'
+import type { PlayerState } from './protocol.js'
+
+const stopped: PlayerState = { state: 'stopped', volume: 34, position: 0, track: null, playlist: null }
+const track = { id: 'ABCDEF0123456789', name: 'Song', artist: 'Band', album: 'LP', duration: 200 }
+const paused: PlayerState = { ...stopped, state: 'paused', track }
+
+describe('describeFailure', () => {
+	it('says there is nothing to play when Play changes nothing and Music has no track', () => {
+		const w = describeFailure(
+			'play',
+			'not_confirmed',
+			'Music accepted the command but its state does not match',
+			stopped,
+		)
+		expect(w.short).toBe('Nothing\nto play')
+		expect(w.long).toMatch(/Nothing to play/)
+	})
+
+	it('says the same for Play or pause on a stopped Music', () => {
+		expect(describeFailure('toggle', 'not_confirmed', 'x', stopped).short).toBe('Nothing\nto play')
+	})
+
+	it('does not claim nothing is loaded when a track is loaded, or when the state is unknown', () => {
+		expect(describeFailure('play', 'not_confirmed', 'x', paused).short).toBe('Did not\ntake effect')
+		expect(describeFailure('play', 'not_confirmed', 'x', null).short).toBe('Did not\ntake effect')
+	})
+
+	it('does not say nothing to play for other actions', () => {
+		expect(describeFailure('next', 'not_confirmed', 'x', stopped).short).toBe('Did not\ntake effect')
+	})
+
+	it('has plain words for each known code, and keeps the bridge text for the rest', () => {
+		for (const code of ['not_running', 'permission_denied', 'control_disabled', 'timeout', 'busy', 'unreachable']) {
+			const w = describeFailure('pause', code, 'raw bridge text', paused)
+			expect(w.short.length, code).toBeGreaterThan(0)
+			expect(w.long, code).not.toBe('raw bridge text')
+		}
+		expect(describeFailure('play_playlist', 'not_found', 'No playlist called X', paused).long).toBe(
+			'No playlist called X',
+		)
+		expect(describeFailure('pause', 'something_new', 'raw', paused)).toEqual({ short: 'Failed', long: 'raw' })
+	})
+
+	it('keeps button text short enough to fit: two short lines at most', () => {
+		for (const code of [
+			'not_confirmed',
+			'not_running',
+			'permission_denied',
+			'control_disabled',
+			'not_found',
+			'timeout',
+		]) {
+			const lines = describeFailure('play', code, 'm', stopped).short.split('\n')
+			expect(lines.length, code).toBeLessThanOrEqual(2)
+			for (const l of lines) expect(l.length, `${code}: ${l}`).toBeLessThanOrEqual(12)
+		}
+	})
+})
+
+describe('failure feedback choices', () => {
+	it('lists every action name the module records, once', () => {
+		const ids = FAILURE_ACTIONS.map((a) => a.id)
+		expect(new Set(ids).size).toBe(ids.length)
+		for (const id of [
+			'any',
+			'play',
+			'pause',
+			'stop',
+			'toggle',
+			'next',
+			'previous',
+			'open',
+			'volume',
+			'seek',
+			'play_playlist',
+			'play_song',
+			'refresh_playlists',
+		]) {
+			expect(ids).toContain(id)
+		}
+	})
+
+	it('holds a failure long enough to see and short enough to clear before the next press', () => {
+		expect(FAILURE_HOLD_MS).toBeGreaterThanOrEqual(2000)
+		expect(FAILURE_HOLD_MS).toBeLessThanOrEqual(5000)
+	})
+})
