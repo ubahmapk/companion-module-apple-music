@@ -5,7 +5,7 @@ Controls the Music app on a Mac. A small program, [apple-music-bridge](https://g
 ### Setup
 
 1. Install and start apple-music-bridge on the Mac (a music note appears in its menu bar).
-2. Add this Companion server's address to `allow` in the bridge's config file. A Companion running on the same Mac needs nothing.
+2. On the Mac, use the bridge's menu bar icon: **Network address…** to pick the Mac's own address (until you do, it listens on that Mac only), then **Change Companion address…** to add this Companion server's address. A Companion running on the same Mac needs neither.
 3. In Companion, add an Apple Music connection and enter the Mac's **IP address** and the bridge port (8765 unless changed).
 
 Use the Mac's IP address. The bridge refuses other host names unless they are listed under `hosts` in its config file.

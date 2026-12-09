@@ -13,7 +13,7 @@ export function GetConfigFields(): SomeCompanionConfigField[] {
 			label: 'About',
 			width: 12,
 			value:
-				'Needs apple-music-bridge running on the Mac. In its config file, list this Companion server\'s address under "allow".',
+				'Needs apple-music-bridge running on the Mac. In its menu bar icon, choose "Network address…" to let other computers connect, and "Change Companion address…" to add this Companion server\'s address. Use the Mac\'s IP address here.',
 		},
 		{
 			type: 'textinput',
