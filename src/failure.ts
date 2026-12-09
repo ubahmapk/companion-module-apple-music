@@ -75,6 +75,8 @@ export function describeFailure(
 			return { short: 'Busy,\ntry again', long: 'The bridge was busy with another request. Try again.' }
 		case 'unreachable':
 			return { short: 'Not\nconnected', long: 'Not connected to the bridge.' }
+		case 'bridge_too_old':
+			return { short: 'Update\nbridge', long: 'The bridge on that Mac is too old for this action. Update it.' }
 		case 'bad_args':
 			return { short: 'Check the\nbutton', long: message }
 		default:

@@ -349,6 +349,14 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		return this.#perform(name, async () => this.#command(name))
 	}
 
+	/** Stops playback and unloads the track. Older bridges called this `stop`, so ask first. */
+	async clear(): Promise<void> {
+		return this.#perform('clear', async () => {
+			if (!this.hasFeature('clear')) return fail('bridge_too_old', 'This bridge is too old to Clear; update it')
+			return this.#command('clear')
+		})
+	}
+
 	async setVolume(level: number): Promise<void> {
 		return this.#perform('volume', async () => this.#command('volume', { level }))
 	}

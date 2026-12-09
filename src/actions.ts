@@ -63,7 +63,7 @@ export function UpdateActions(self: ModuleInstance): void {
 		clear: {
 			name: 'Clear (stop and unload the track)',
 			options: [],
-			callback: async () => self.sendSimple('clear'),
+			callback: async () => self.clear(),
 		},
 		toggle: { name: 'Play or pause', options: [], callback: async () => self.sendSimple('toggle') },
 		next: { name: 'Next track', options: [], callback: async () => self.sendSimple('next') },

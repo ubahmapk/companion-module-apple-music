@@ -50,6 +50,7 @@ describe('describeFailure', () => {
 		expect(describeFailure('play_playlist', 'not_found', 'No playlist called X', paused).long).toBe(
 			'No playlist called X',
 		)
+		expect(describeFailure('clear', 'bridge_too_old', 'raw', paused).short).toBe('Update\nbridge')
 		expect(describeFailure('pause', 'something_new', 'raw', paused)).toEqual({ short: 'Failed', long: 'raw' })
 	})
 
