@@ -1,0 +1,28 @@
+{
+	"$schema": "../node_modules/@companion-module/base/assets/manifest.schema.json",
+	"type": "connection",
+	"id": "apple-music",
+	"name": "Apple Music",
+	"shortname": "music",
+	"description": "Control the Music app on a Mac through the apple-music-bridge program",
+	"version": "0.0.0",
+	"license": "MIT",
+	"repository": "git+https://github.com/ubahmapk/companion-module-apple-music.git",
+	"bugs": "https://github.com/ubahmapk/companion-module-apple-music/issues",
+	"maintainers": [
+		{
+			"name": "Jon Mark Allen",
+			"email": "ubahmapk@gmail.com"
+		}
+	],
+	"runtime": {
+		"type": "node26",
+		"api": "nodejs-ipc",
+		"apiVersion": "0.0.0",
+		"entrypoint": "../dist/main.js"
+	},
+	"legacyIds": [],
+	"manufacturer": "Apple",
+	"products": ["Music"],
+	"keywords": ["audio", "player", "macOS", "playlist"]
+}

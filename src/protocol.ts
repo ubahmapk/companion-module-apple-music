@@ -1,0 +1,76 @@
+// The messages exchanged with apple-music-bridge (API 1).
+
+export interface Track {
+	id: string
+	name: string
+	artist: string
+	album: string
+	duration?: number
+}
+
+export interface PlaylistRef {
+	id: string
+	name: string
+}
+
+export interface PlayerState {
+	state: 'playing' | 'paused' | 'stopped'
+	volume: number
+	position: number
+	track: Track | null
+	playlist: PlaylistRef | null
+}
+
+export interface Health {
+	ok: boolean
+	control: boolean
+	error_code?: string
+	message?: string
+}
+
+export interface CommandResult {
+	id?: string
+	ok: boolean
+	error_code?: string
+	message?: string
+	state?: PlayerState | null
+}
+
+export interface BridgeInfo {
+	ok: boolean
+	version: string
+	api: number
+	features?: string[]
+}
+
+export interface SseEvent {
+	name: string
+	data: string
+}
+
+/** Reads a server-sent event stream that arrives in arbitrary chunks. */
+export class SseParser {
+	#buffer = ''
+
+	push(chunk: string): SseEvent[] {
+		this.#buffer += chunk.replaceAll('\r\n', '\n')
+		const events: SseEvent[] = []
+		let end: number
+		while ((end = this.#buffer.indexOf('\n\n')) !== -1) {
+			const block = this.#buffer.slice(0, end)
+			this.#buffer = this.#buffer.slice(end + 2)
+			let name = 'message'
+			const data: string[] = []
+			for (const line of block.split('\n')) {
+				if (line.startsWith(':')) continue
+				const colon = line.indexOf(':')
+				const field = colon === -1 ? line : line.slice(0, colon)
+				const value = colon === -1 ? '' : line.slice(colon + 1).replace(/^ /, '')
+				if (field === 'event') name = value
+				else if (field === 'data') data.push(value)
+			}
+			if (data.length > 0 || name !== 'message') events.push({ name, data: data.join('\n') })
+		}
+		return events
+	}
+}
