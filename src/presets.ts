@@ -24,7 +24,7 @@ export function UpdatePresets(self: ModuleInstance): void {
 	const transport = [
 		['play', 'Play', 'playing', GREEN],
 		['pause', 'Pause', 'paused', YELLOW],
-		['stop', 'Clear', 'stopped', RED],
+		['clear', 'Clear', 'stopped', RED],
 	] as const
 	for (const [id, label, state, colour] of transport) {
 		presets[id] = {
@@ -105,7 +105,7 @@ export function UpdatePresets(self: ModuleInstance): void {
 					id: 'transport_buttons',
 					name: 'Transport',
 					type: 'simple',
-					presets: ['play', 'pause', 'stop', 'previous', 'next', 'volume_down', 'volume_up'],
+					presets: ['play', 'pause', 'clear', 'previous', 'next', 'volume_down', 'volume_up'],
 				},
 			],
 		},

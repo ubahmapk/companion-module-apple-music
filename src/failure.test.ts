@@ -77,7 +77,7 @@ describe('failure feedback choices', () => {
 			'any',
 			'play',
 			'pause',
-			'stop',
+			'clear',
 			'toggle',
 			'next',
 			'previous',

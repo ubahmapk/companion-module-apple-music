@@ -22,9 +22,10 @@ function build(): Record<string, Preset> {
 describe('presets', () => {
 	const presets = build()
 
-	it('names the old Stop button Clear but keeps its action, so placed buttons keep working', () => {
-		expect(presets.stop.name).toBe('Clear')
-		expect(presets.stop.style.text).toBe('Clear')
+	it('calls the old Stop button Clear', () => {
+		expect(presets.clear.name).toBe('Clear')
+		expect(presets.clear.style.text).toBe('Clear')
+		expect(presets.stop).toBeUndefined()
 	})
 
 	it('shows a label on Now playing and Time left while nothing is loaded', () => {
@@ -39,7 +40,7 @@ describe('presets', () => {
 
 	it('puts the red failure feedback last on each button that has it, so it wins over the state colour', () => {
 		const known = new Set(FAILURE_ACTIONS.map((a) => a.id))
-		for (const id of ['play', 'pause', 'stop', 'next', 'previous', 'volume_up', 'volume_down']) {
+		for (const id of ['play', 'pause', 'clear', 'next', 'previous', 'volume_up', 'volume_down']) {
 			const fb = presets[id].feedbacks
 			const last = fb[fb.length - 1]
 			expect(last.feedbackId, id).toBe('action_failed')

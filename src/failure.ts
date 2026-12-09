@@ -16,7 +16,7 @@ export const FAILURE_ACTIONS: { id: string; label: string }[] = [
 	{ id: 'any', label: 'Any action' },
 	{ id: 'play', label: 'Play' },
 	{ id: 'pause', label: 'Pause' },
-	{ id: 'stop', label: 'Clear' },
+	{ id: 'clear', label: 'Clear' },
 	{ id: 'toggle', label: 'Play or pause' },
 	{ id: 'next', label: 'Next track' },
 	{ id: 'previous', label: 'Previous track' },
