@@ -27,6 +27,7 @@ export function UpdateFeedbacks(self: ModuleInstance): void {
 		id: 'seconds',
 		type: 'number',
 		label: 'Seconds',
+		tooltip: 'A whole number of seconds.',
 		default: 10,
 		min: 0,
 		max: 86400,
@@ -36,6 +37,7 @@ export function UpdateFeedbacks(self: ModuleInstance): void {
 	const defs: CompanionFeedbackDefinitions<FeedbacksSchema> = {
 		player_state: {
 			name: 'Player is in a state',
+			description: 'True while Music is in the chosen state: playing, paused or stopped.',
 			type: 'boolean',
 			defaultStyle: green,
 			options: [
@@ -43,6 +45,7 @@ export function UpdateFeedbacks(self: ModuleInstance): void {
 					id: 'state',
 					type: 'dropdown',
 					label: 'State',
+					tooltip: 'Which state makes the feedback true.',
 					default: 'playing',
 					choices: [
 						{ id: 'playing', label: 'Playing' },
@@ -55,6 +58,7 @@ export function UpdateFeedbacks(self: ModuleInstance): void {
 		},
 		playlist_is: {
 			name: 'Playlist is playing',
+			description: 'True while the chosen playlist is the one Music is playing from.',
 			type: 'boolean',
 			defaultStyle: green,
 			options: [
@@ -62,6 +66,7 @@ export function UpdateFeedbacks(self: ModuleInstance): void {
 					id: 'playlist',
 					type: 'dropdown',
 					label: 'Playlist (by name; a playlist id also works)',
+					tooltip: "Pick one of this Mac's playlists, or type a name or id.",
 					choices,
 					default: choices[0]?.id ?? '',
 					allowCustom: true,
@@ -76,12 +81,34 @@ export function UpdateFeedbacks(self: ModuleInstance): void {
 		},
 		song_is: {
 			name: 'Song is playing',
+			description: 'True while the song with this title (and artist) or id is the one playing.',
 			type: 'boolean',
 			defaultStyle: green,
 			options: [
-				{ id: 'title', type: 'textinput', label: 'Title (exact)', default: '', useVariables: true },
-				{ id: 'artist', type: 'textinput', label: 'Artist (optional)', default: '', useVariables: true },
-				{ id: 'id', type: 'textinput', label: 'Song id (optional; used instead)', default: '', useVariables: true },
+				{
+					id: 'title',
+					type: 'textinput',
+					label: 'Title (exact)',
+					tooltip: "The song's title as it appears in Music. Variables are allowed.",
+					default: '',
+					useVariables: true,
+				},
+				{
+					id: 'artist',
+					type: 'textinput',
+					label: 'Artist (optional)',
+					tooltip: 'Leave empty to match any artist.',
+					default: '',
+					useVariables: true,
+				},
+				{
+					id: 'id',
+					type: 'textinput',
+					label: 'Song id (optional; used instead)',
+					tooltip: "A song's id from Music. If filled in, the title and artist are ignored.",
+					default: '',
+					useVariables: true,
+				},
 			],
 			callback: (f) => {
 				const t = self.playerState?.track
@@ -93,6 +120,8 @@ export function UpdateFeedbacks(self: ModuleInstance): void {
 		},
 		remaining_under: {
 			name: 'Time left is under (seconds)',
+			description:
+				'True when the playing song has fewer than this many seconds left. Use it for a countdown that turns red.',
 			type: 'boolean',
 			defaultStyle: { bgcolor: 0xcc0000, color: 0xffffff },
 			options: [secondsField],
@@ -103,6 +132,7 @@ export function UpdateFeedbacks(self: ModuleInstance): void {
 		},
 		elapsed_at_least: {
 			name: 'Time played is at least (seconds)',
+			description: 'True once the playing song has played for at least this many seconds.',
 			type: 'boolean',
 			defaultStyle: green,
 			options: [secondsField],
@@ -113,6 +143,8 @@ export function UpdateFeedbacks(self: ModuleInstance): void {
 		},
 		default_playlist_playing: {
 			name: 'The default playlist is playing',
+			description:
+				"True while the playlist chosen in this connection's settings is the one Music is playing from. False if no default is set.",
 			type: 'boolean',
 			defaultStyle: green,
 			options: [],
@@ -125,6 +157,7 @@ export function UpdateFeedbacks(self: ModuleInstance): void {
 		},
 		muted: {
 			name: 'Muted (volume is 0)',
+			description: "True while Music's volume is 0, whether it was set by Mute or by hand.",
 			type: 'boolean',
 			defaultStyle: { bgcolor: 0xcc0000, color: 0xffffff },
 			options: [],
@@ -132,6 +165,8 @@ export function UpdateFeedbacks(self: ModuleInstance): void {
 		},
 		control_disabled: {
 			name: 'Remote control is switched off on the Mac',
+			description:
+				"True when the bridge's remote control is off, so every action will fail until it is switched on in the bridge's menu.",
 			type: 'boolean',
 			defaultStyle: { bgcolor: 0xcc6600, color: 0xffffff },
 			options: [],
@@ -157,6 +192,7 @@ export function UpdateFeedbacks(self: ModuleInstance): void {
 					id: 'action',
 					type: 'dropdown',
 					label: 'Which action',
+					tooltip: 'Limit this to one action, or choose Any to react to all of them.',
 					default: 'any',
 					choices: FAILURE_ACTIONS,
 				},
@@ -174,6 +210,7 @@ export function UpdateFeedbacks(self: ModuleInstance): void {
 					id: 'action',
 					type: 'dropdown',
 					label: 'Which action',
+					tooltip: 'Limit this to one action, or choose Any to react to all of them.',
 					default: 'any',
 					choices: FAILURE_ACTIONS,
 				},

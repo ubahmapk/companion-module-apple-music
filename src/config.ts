@@ -24,7 +24,9 @@ export function GetConfigFields(playlists: PlaylistRef[] = []): SomeCompanionCon
 		{
 			type: 'textinput',
 			id: 'host',
-			label: 'Mac address (name or IP)',
+			label: 'Mac address (IP address)',
+			tooltip:
+				"The IP address of the Mac that runs the bridge, for example 192.168.1.20. Use 127.0.0.1 when Companion runs on that same Mac. The bridge's menu shows the address it listens on.",
 			width: 8,
 			default: '127.0.0.1',
 		},
@@ -32,6 +34,7 @@ export function GetConfigFields(playlists: PlaylistRef[] = []): SomeCompanionCon
 			type: 'number',
 			id: 'port',
 			label: 'Bridge port',
+			tooltip: 'The port the bridge listens on. The bridge uses 8765 unless it was changed in its settings.',
 			width: 4,
 			min: 1,
 			max: 65535,

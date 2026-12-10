@@ -1,10 +1,36 @@
 # companion-module-apple-music
 
-A [Bitfocus Companion](https://bitfocus.io/companion) module that controls the Music app on a Mac through [apple-music-bridge](https://github.com/ubahmapk/apple-music-bridge), a small program that runs on that Mac.
+A [Bitfocus Companion](https://bitfocus.io/companion) module that controls the
+Music app on a Mac and shows what it is playing: transport, volume and mute,
+playlists, single songs, time left, and a default playlist for each connection.
 
-**Status: early development.** It plays and controls Music, plays playlists and songs by name, and shows the player state and time left. It has been tried in Companion 5.1.4 (Docker) against the real bridge on one Mac. It has not yet been tried on Companion 5.0.2, on macOS 26.5, or across a network.
+It works through [Apple Music Bridge](https://github.com/ubahmapk/apple-music-bridge),
+a small menu bar app that runs on each Mac. Install the bridge first. Not
+affiliated with or endorsed by Apple. Released under the MIT license.
 
-See [HELP.md](./companion/HELP.md) for what it does and how to set it up, and [LICENSE](./LICENSE).
+## Install in Companion
+
+1. Download the `.tgz` file from the [Releases page](https://github.com/ubahmapk/companion-module-apple-music/releases).
+2. In Companion 5, open the **Modules** page and import the file as a module
+   package.
+3. Add a connection from **Apple Music** and follow the setup in
+   [HELP.md](./companion/HELP.md). The same text appears in Companion's help
+   panel for the module.
+
+The module needs Companion 5. The bridge must be version 0.2.0 or newer for Mute
+and Clear.
+
+## Status
+
+Tried with Companion 5.1.4 (in Docker) and the real bridge on one Mac. Not yet
+tried on Companion 5.0.2 or across a physical network.
+
+## More
+
+- [companion/HELP.md](./companion/HELP.md): setup, every action, feedback,
+  variable and preset, and troubleshooting.
+- [CHANGELOG.md](./CHANGELOG.md): what changed in each version.
+- [LICENSE](./LICENSE).
 
 ## Development
 
@@ -18,4 +44,11 @@ yarn test
 yarn package   # builds the .tgz Companion can import
 ```
 
-Built on `@companion-module/base` 2.1.3, pinned exactly because Companion 5.0.2 accepts base 2.0 to 2.1 only.
+Every action, feedback and option needs a description or tooltip, and every
+action, feedback and variable must be named in `companion/HELP.md`. Tests check
+both. Notable changes go in [CHANGELOG.md](./CHANGELOG.md), which follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/): add a line under
+**Unreleased** with each change a user would notice.
+
+Built on `@companion-module/base` 2.1.3, pinned exactly because Companion 5.0.2
+accepts base 2.0 to 2.1 only.
