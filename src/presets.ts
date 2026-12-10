@@ -85,6 +85,17 @@ export function UpdatePresets(self: ModuleInstance): void {
 			failed('mute'),
 		],
 	}
+	presets.play_default_playlist = {
+		type: 'simple',
+		name: 'Play the default playlist',
+		style: { text: 'Default\\n$(music:default_playlist)', size: 'auto', color: WHITE, bgcolor: BLACK },
+		steps: [{ down: [{ actionId: 'play_default_playlist', options: {} }], up: [] }],
+		feedbacks: [
+			{ feedbackId: 'default_playlist_playing', options: {}, style: { bgcolor: GREEN, color: WHITE } },
+			working('play_default_playlist'),
+			failed('play_default_playlist'),
+		],
+	}
 	presets.now_playing = {
 		type: 'simple',
 		name: 'Now playing',
@@ -143,6 +154,15 @@ export function UpdatePresets(self: ModuleInstance): void {
 			],
 		},
 	]
+	structure.push({
+		id: 'default_playlist',
+		name: 'Default playlist',
+		description:
+			'Plays the playlist set for this connection, so the same button can mean a different playlist on each Mac.',
+		definitions: [
+			{ id: 'default_playlist_buttons', name: 'Default playlist', type: 'simple', presets: ['play_default_playlist'] },
+		],
+	})
 	if (playlistIds.length > 0) {
 		structure.push({
 			id: 'playlists',

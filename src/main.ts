@@ -80,14 +80,21 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 	}
 
 	async configUpdated(config: ModuleConfig): Promise<void> {
+		const sameLink = config.host === this.config.host && config.port === this.config.port
 		this.config = config
+		if (sameLink) {
+			// Only the default playlist changed: keep the connection and the playlist list.
+			this.#publish('event')
+			this.checkAllFeedbacks()
+			return
+		}
 		this.playlists = undefined
 		this.UpdateAll()
 		this.#connect()
 	}
 
 	getConfigFields(): SomeCompanionConfigField[] {
-		return GetConfigFields()
+		return GetConfigFields(this.playlists)
 	}
 
 	UpdateAll(): void {
@@ -218,6 +225,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		const next: Partial<VariablesSchema> = {
 			...playerValues(this.playerState, t),
 			control: this.#health ? (this.#health.control ? 'on' : 'off') : 'unknown',
+			default_playlist: this.defaultPlaylist(),
 		}
 		const changed: Partial<VariablesSchema> = {}
 		let timeChanged = false
@@ -410,6 +418,42 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 			const r = resolvePlaylist(this.playlists, name)
 			if (!r.ok) return fail('not_found', r.message)
 			return this.#command('play_playlist', { id: r.id })
+		})
+	}
+
+	/** The default playlist set on this connection, or an empty string. */
+	defaultPlaylist(): string {
+		return (this.config?.default_playlist ?? '').trim()
+	}
+
+	async playDefaultPlaylist(): Promise<void> {
+		return this.#perform('play_default_playlist', async () => {
+			const name = this.defaultPlaylist()
+			if (name === '') {
+				return fail(
+					'no_default',
+					'No default playlist is set on this connection. Set one in the connection settings or with "Set default playlist".',
+				)
+			}
+			const r = resolvePlaylist(this.playlists, name)
+			if (!r.ok) return fail('not_found', r.message)
+			return this.#command('play_playlist', { id: r.id })
+		})
+	}
+
+	/** Saves the default playlist into this connection's settings. An empty name clears it. */
+	async setDefaultPlaylist(name: string): Promise<void> {
+		return this.#perform('set_default_playlist', async () => {
+			const wanted = name.trim()
+			if (wanted !== '' && this.playlists) {
+				const r = resolvePlaylist(this.playlists, wanted)
+				if (!r.ok) return fail('not_found', r.message)
+			}
+			this.config = { ...this.config, default_playlist: wanted }
+			this.saveConfig(this.config)
+			this.#publish('event')
+			this.checkAllFeedbacks()
+			return { ok: true }
 		})
 	}
 
