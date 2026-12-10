@@ -63,4 +63,11 @@ describe('presets', () => {
 			expect(known.has(String(last.options.action)), id).toBe(true)
 		}
 	})
+
+	it('has a Mute button that toggles, turns red when muted, and shows failures', () => {
+		const m = presets.mute
+		expect(m.steps[0].down[0].actionId).toBe('toggle_mute')
+		expect(m.feedbacks[0].feedbackId).toBe('muted')
+		expect(m.feedbacks.map((f) => f.feedbackId).slice(-2)).toEqual(['action_pending', 'action_failed'])
+	})
 })

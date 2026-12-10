@@ -74,6 +74,17 @@ export function UpdatePresets(self: ModuleInstance): void {
 		steps: [{ down: [{ actionId: 'volume_down', options: { step: 5 } }], up: [] }],
 		feedbacks: [working('volume'), failed('volume')],
 	}
+	presets.mute = {
+		type: 'simple',
+		name: 'Mute',
+		style: { text: 'Mute', size: 14, color: WHITE, bgcolor: BLACK },
+		steps: [{ down: [{ actionId: 'toggle_mute', options: {} }], up: [] }],
+		feedbacks: [
+			{ feedbackId: 'muted', options: {}, style: { bgcolor: RED, color: WHITE, text: 'Unmute', size: 14 } },
+			working('mute'),
+			failed('mute'),
+		],
+	}
 	presets.now_playing = {
 		type: 'simple',
 		name: 'Now playing',
@@ -115,7 +126,7 @@ export function UpdatePresets(self: ModuleInstance): void {
 					id: 'transport_buttons',
 					name: 'Transport',
 					type: 'simple',
-					presets: ['play', 'pause', 'clear', 'previous', 'next', 'volume_down', 'volume_up'],
+					presets: ['play', 'pause', 'clear', 'previous', 'next', 'volume_down', 'volume_up', 'mute'],
 				},
 			],
 		},

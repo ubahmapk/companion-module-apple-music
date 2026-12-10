@@ -2,7 +2,15 @@
 export const PENDING_DELAY_MS = 400
 
 /** Actions where a second press while the first is running would do harm, such as Next skipping two songs. */
-export const GUARDED_ACTIONS: ReadonlySet<string> = new Set(['play', 'pause', 'toggle', 'next', 'previous', 'clear'])
+export const GUARDED_ACTIONS: ReadonlySet<string> = new Set([
+	'play',
+	'pause',
+	'toggle',
+	'next',
+	'previous',
+	'clear',
+	'mute',
+])
 
 /**
  * Tracks the actions that are running. It answers two questions: should a new

@@ -16,12 +16,13 @@ The connection status shows whether the bridge can be reached, whether Music is 
 
 - Play, Pause, Play or pause, Clear (stops and unloads the track, so nothing is loaded until you choose something), Next track, Previous track, Open Music.
 - Set volume, Volume up, Volume down.
+- Mute, Unmute, Mute or unmute. The bridge sets the volume to 0 and remembers the level, and Unmute puts that level back (30 if the bridge was restarted while muted). Music's own mute setting does not work, so "muted" here means the volume is 0. Needs a bridge that lists the `mute` feature.
 - Jump to a time in the song.
 - **Play playlist**: choose by name. Buttons that use a playlist name also work on another Mac that has a playlist with the same name. If two playlists share a name, nothing plays and the action reports why; rename one in Music.
 - **Play song**: type the exact title (and the artist if the title is common). Only songs in this Mac's library can be found. If more than one song matches, or the search is too broad to be sure, nothing plays and the action reports why; give the artist, or use the song's id. Tick "Stop after this song" to play just that song.
 - Refresh the playlist list (it is also read when the connection starts and when Music is opened).
 
-A failed action shows an error in Companion and is also recorded in the `last_result` and `last_error` variables. The transport and volume presets also turn the button red for about 3 seconds and show the reason, such as "Nothing to play" when Music has no song loaded. The module reports that and does nothing else: it never chooses music for you. For your own buttons, add the feedback "An action just failed" and put `failure_text` in its button text. An action that is still running after about half a second shows the button as blue "Working…" (feedback "An action is still running"), and pressing Play, Pause, Play or pause, Next, Previous or Clear again while the same action is still running is ignored, so a second press cannot skip two songs.
+A failed action shows an error in Companion and is also recorded in the `last_result` and `last_error` variables. The transport and volume presets also turn the button red for about 3 seconds and show the reason, such as "Nothing to play" when Music has no song loaded. The module reports that and does nothing else: it never chooses music for you. For your own buttons, add the feedback "An action just failed" and put `failure_text` in its button text. An action that is still running after about half a second shows the button as blue "Working…" (feedback "An action is still running"), and pressing Play, Pause, Play or pause, Next, Previous, Clear or Mute again while the same action is still running is ignored, so a second press cannot skip two songs.
 
 ### Feedbacks
 
@@ -31,7 +32,7 @@ The time feedbacks can be used as triggers, for example to start the next playli
 
 ### Variables
 
-`state`, `track`, `artist`, `album`, `playlist`, `volume`, `duration`, `elapsed`, `remaining` (as m:ss), `duration_seconds`, `elapsed_seconds`, `remaining_seconds`, `control`, `last_result`, `last_error`, `failure_text`.
+`state`, `track`, `artist`, `album`, `playlist`, `volume`, `muted` (yes or no), `duration`, `elapsed`, `remaining` (as m:ss), `duration_seconds`, `elapsed_seconds`, `remaining_seconds`, `control`, `last_result`, `last_error`, `failure_text`.
 
 ### Presets
 

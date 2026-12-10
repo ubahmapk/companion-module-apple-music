@@ -16,6 +16,8 @@ export interface PlaylistRef {
 export interface PlayerState {
 	state: 'playing' | 'paused' | 'stopped'
 	volume: number
+	/** True when the volume is 0. Bridges that predate mute leave it out. */
+	muted?: boolean
 	position: number
 	track: Track | null
 	playlist: PlaylistRef | null

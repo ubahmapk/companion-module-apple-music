@@ -32,6 +32,19 @@ describe('SseParser', () => {
 	})
 })
 
+describe('muted variable', () => {
+	const none = { duration: undefined, elapsed: undefined, remaining: undefined }
+	const state = (volume: number, muted?: boolean) =>
+		({ state: 'paused', volume, muted, position: 0, track: null, playlist: null }) as const
+	it('follows the bridge, falls back to volume 0, and is unknown without a state', () => {
+		expect(playerValues(state(0, true), none).muted).toBe('yes')
+		expect(playerValues(state(30, false), none).muted).toBe('no')
+		expect(playerValues(state(0), none).muted).toBe('yes')
+		expect(playerValues(state(30), none).muted).toBe('no')
+		expect(playerValues(null, none).muted).toBe('unknown')
+	})
+})
+
 describe('playerValues', () => {
 	it('is blank and unknown when there is no state', () => {
 		const none = { elapsed: undefined, remaining: undefined, duration: undefined }

@@ -1,6 +1,7 @@
 import type { CompanionFeedbackDefinitions } from '@companion-module/base'
 import type ModuleInstance from './main.js'
 import { FAILURE_ACTIONS } from './failure.js'
+import { playlistChoices } from './state.js'
 
 export type FeedbacksSchema = {
 	player_state: { type: 'boolean'; options: { state: string } }
@@ -12,12 +13,14 @@ export type FeedbacksSchema = {
 	action_failed: { type: 'boolean'; options: { action: string } }
 	action_pending: { type: 'boolean'; options: { action: string } }
 	no_track: { type: 'boolean'; options: Record<string, never> }
+	muted: { type: 'boolean'; options: Record<string, never> }
 }
 
 const same = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase()
 const PERSISTENT_ID = /^[0-9A-F]{16}$/
 
 export function UpdateFeedbacks(self: ModuleInstance): void {
+	const choices = playlistChoices(self.playlists ?? [])
 	const green = { bgcolor: 0x008800, color: 0xffffff }
 	const secondsField = {
 		id: 'seconds',
@@ -56,10 +59,11 @@ export function UpdateFeedbacks(self: ModuleInstance): void {
 			options: [
 				{
 					id: 'playlist',
-					type: 'textinput',
-					label: 'Playlist name (or id)',
-					default: '',
-					useVariables: true,
+					type: 'dropdown',
+					label: 'Playlist (by name; a playlist id also works)',
+					choices,
+					default: choices[0]?.id ?? '',
+					allowCustom: true,
 				},
 			],
 			callback: (f) => {
@@ -105,6 +109,13 @@ export function UpdateFeedbacks(self: ModuleInstance): void {
 				const e = self.timing().elapsed
 				return e !== undefined && e >= f.options.seconds
 			},
+		},
+		muted: {
+			name: 'Muted (volume is 0)',
+			type: 'boolean',
+			defaultStyle: { bgcolor: 0xcc0000, color: 0xffffff },
+			options: [],
+			callback: () => self.playerState?.muted ?? self.playerState?.volume === 0,
 		},
 		control_disabled: {
 			name: 'Remote control is switched off on the Mac',
