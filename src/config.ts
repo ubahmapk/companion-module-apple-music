@@ -3,6 +3,8 @@ import type { SomeCompanionConfigField } from '@companion-module/base'
 export type ModuleConfig = {
 	host: string
 	port: number
+	/** Playlist name (or id) for "Play the default playlist"; blank for none. */
+	default_playlist?: string
 }
 
 export function GetConfigFields(): SomeCompanionConfigField[] {
@@ -30,6 +32,15 @@ export function GetConfigFields(): SomeCompanionConfigField[] {
 			min: 1,
 			max: 65535,
 			default: 8765,
+		},
+		{
+			type: 'textinput',
+			id: 'default_playlist',
+			label: 'Default playlist (optional)',
+			width: 12,
+			default: '',
+			tooltip:
+				'A playlist name or id on this Mac. "Play the default playlist" plays it; "Set default playlist" changes it.',
 		},
 	]
 }

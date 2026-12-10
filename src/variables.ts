@@ -20,6 +20,7 @@ export type VariablesSchema = {
 	last_result: string
 	last_error: string
 	failure_text: string
+	default_playlist: string
 }
 
 export function UpdateVariableDefinitions(self: ModuleInstance): void {
@@ -41,6 +42,7 @@ export function UpdateVariableDefinitions(self: ModuleInstance): void {
 		last_result: { name: 'Result of the last action (ok, or the failure code)' },
 		last_error: { name: 'Message for the last failed action' },
 		failure_text: { name: 'Short text for a button while its action has just failed (blank otherwise)' },
+		default_playlist: { name: 'Default playlist set on this connection (blank if none)' },
 	})
 }
 

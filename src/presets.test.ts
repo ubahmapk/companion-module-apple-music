@@ -64,6 +64,14 @@ describe('presets', () => {
 		}
 	})
 
+	it('has a Play the default playlist button that shows the name and turns green while it plays', () => {
+		const d = presets.play_default_playlist
+		expect(d.steps[0].down[0].actionId).toBe('play_default_playlist')
+		expect(String(d.style.text)).toContain('$(music:default_playlist)')
+		expect(d.feedbacks[0].feedbackId).toBe('default_playlist_playing')
+		expect(d.feedbacks.map((f) => f.feedbackId).slice(-2)).toEqual(['action_pending', 'action_failed'])
+	})
+
 	it('has a Mute button that toggles, turns red when muted, and shows failures', () => {
 		const m = presets.mute
 		expect(m.steps[0].down[0].actionId).toBe('toggle_mute')

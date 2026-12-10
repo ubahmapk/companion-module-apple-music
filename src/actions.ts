@@ -20,6 +20,8 @@ export type ActionsSchema = {
 	volume_down: { options: { step: number } }
 	seek: { options: { seconds: number } }
 	play_playlist: { options: { playlist: string } }
+	play_default_playlist: { options: NoOptions }
+	set_default_playlist: { options: { playlist: string } }
 	play_song: { options: { title: string; artist: string; id: string; once?: boolean } }
 	refresh_playlists: { options: NoOptions }
 }
@@ -120,6 +122,25 @@ export function UpdateActions(self: ModuleInstance): void {
 				},
 			],
 			callback: async (e) => self.playPlaylist(e.options.playlist),
+		},
+		play_default_playlist: {
+			name: 'Play the default playlist',
+			options: [],
+			callback: async () => self.playDefaultPlaylist(),
+		},
+		set_default_playlist: {
+			name: 'Set the default playlist (saved in this connection)',
+			options: [
+				{
+					id: 'playlist',
+					type: 'dropdown',
+					label: 'Playlist (by name; a playlist id also works; empty clears it)',
+					choices,
+					default: choices[0]?.id ?? '',
+					allowCustom: true,
+				},
+			],
+			callback: async (e) => self.setDefaultPlaylist(e.options.playlist),
 		},
 		play_song: {
 			name: 'Play song',

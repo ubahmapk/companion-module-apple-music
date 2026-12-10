@@ -16,6 +16,7 @@ The connection status shows whether the bridge can be reached, whether Music is 
 
 - Play, Pause, Play or pause, Clear (stops and unloads the track, so nothing is loaded until you choose something), Next track, Previous track, Open Music.
 - Set volume, Volume up, Volume down.
+- Play the default playlist, Set the default playlist. Each connection has an optional "Default playlist" setting (a playlist name or id on that Mac), so one button can mean a different playlist on each Mac. "Set the default playlist" saves a new choice into the connection; an empty name clears it. The setting is also the `default_playlist` variable, and the feedback "The default playlist is playing" turns a button green while it plays.
 - Mute, Unmute, Mute or unmute. The bridge sets the volume to 0 and remembers the level, and Unmute puts that level back (30 if the bridge was restarted while muted). Music's own mute setting does not work, so "muted" here means the volume is 0. Needs a bridge that lists the `mute` feature.
 - Jump to a time in the song.
 - **Play playlist**: choose by name. Buttons that use a playlist name also work on another Mac that has a playlist with the same name. If two playlists share a name, nothing plays and the action reports why; rename one in Music.
@@ -32,7 +33,7 @@ The time feedbacks can be used as triggers, for example to start the next playli
 
 ### Variables
 
-`state`, `track`, `artist`, `album`, `playlist`, `volume`, `muted` (yes or no), `duration`, `elapsed`, `remaining` (as m:ss), `duration_seconds`, `elapsed_seconds`, `remaining_seconds`, `control`, `last_result`, `last_error`, `failure_text`.
+`state`, `track`, `artist`, `album`, `playlist`, `volume`, `muted` (yes or no), `default_playlist`, `duration`, `elapsed`, `remaining` (as m:ss), `duration_seconds`, `elapsed_seconds`, `remaining_seconds`, `control`, `last_result`, `last_error`, `failure_text`.
 
 ### Presets
 

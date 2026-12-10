@@ -25,6 +25,7 @@ export const FAILURE_ACTIONS: { id: string; label: string }[] = [
 	{ id: 'mute', label: 'Mute' },
 	{ id: 'seek', label: 'Seek' },
 	{ id: 'play_playlist', label: 'Play a playlist' },
+	{ id: 'play_default_playlist', label: 'Play the default playlist' },
 	{ id: 'play_song', label: 'Play a song' },
 	{ id: 'refresh_playlists', label: 'Refresh playlists' },
 ]
@@ -68,6 +69,8 @@ export function describeFailure(
 			}
 		case 'control_disabled':
 			return { short: 'Control\nis off', long: 'Remote control is switched off in the bridge on that Mac.' }
+		case 'no_default':
+			return { short: 'No\ndefault', long: message }
 		case 'not_found':
 			return { short: 'Not\nfound', long: message }
 		case 'timeout':

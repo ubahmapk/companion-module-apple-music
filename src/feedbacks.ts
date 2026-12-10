@@ -14,6 +14,7 @@ export type FeedbacksSchema = {
 	action_pending: { type: 'boolean'; options: { action: string } }
 	no_track: { type: 'boolean'; options: Record<string, never> }
 	muted: { type: 'boolean'; options: Record<string, never> }
+	default_playlist_playing: { type: 'boolean'; options: Record<string, never> }
 }
 
 const same = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase()
@@ -108,6 +109,18 @@ export function UpdateFeedbacks(self: ModuleInstance): void {
 			callback: (f) => {
 				const e = self.timing().elapsed
 				return e !== undefined && e >= f.options.seconds
+			},
+		},
+		default_playlist_playing: {
+			name: 'The default playlist is playing',
+			type: 'boolean',
+			defaultStyle: green,
+			options: [],
+			callback: () => {
+				const p = self.playerState?.playlist
+				const want = self.defaultPlaylist()
+				if (!p || want === '') return false
+				return PERSISTENT_ID.test(want) ? p.id === want : p.name === want
 			},
 		},
 		muted: {
