@@ -16,7 +16,7 @@ const working = (action: string) =>
 	({
 		feedbackId: 'action_pending',
 		options: { action },
-		style: { bgcolor: BLUE, color: WHITE, text: 'Working…' },
+		style: { bgcolor: BLUE, color: WHITE, text: 'Working…', size: 14 },
 	}) as const
 
 /** Red, with the reason as the button text, for a few seconds after this action fails. */
@@ -24,22 +24,22 @@ const failed = (action: string) =>
 	({
 		feedbackId: 'action_failed',
 		options: { action },
-		style: { bgcolor: RED, color: WHITE, text: '$(music:failure_text)' },
+		style: { bgcolor: RED, color: WHITE, text: '$(music:failure_text)', size: 14 },
 	}) as const
 
 export function UpdatePresets(self: ModuleInstance): void {
 	const presets: CompanionPresetDefinitions<ModuleSchema> = {}
 
 	const transport = [
-		['play', 'Play', 'playing', GREEN],
-		['pause', 'Pause', 'paused', YELLOW],
-		['clear', 'Clear', 'stopped', RED],
+		['play', 'Play', '\u25B6', 'playing', GREEN],
+		['pause', 'Pause', '\u23F8', 'paused', YELLOW],
+		['clear', 'Clear', '\u23F9', 'stopped', RED],
 	] as const
-	for (const [id, label, state, colour] of transport) {
+	for (const [id, label, icon, state, colour] of transport) {
 		presets[id] = {
 			type: 'simple',
 			name: label,
-			style: { text: label, size: 'auto', color: WHITE, bgcolor: BLACK },
+			style: { text: `${icon}\\n${label}`, size: 18, color: WHITE, bgcolor: BLACK },
 			steps: [{ down: [{ actionId: id, options: {} }], up: [] }],
 			feedbacks: [
 				{ feedbackId: 'player_state', options: { state }, style: { bgcolor: colour, color: WHITE } },
@@ -48,14 +48,14 @@ export function UpdatePresets(self: ModuleInstance): void {
 			],
 		}
 	}
-	for (const [id, label] of [
-		['next', 'Next'],
-		['previous', 'Previous'],
+	for (const [id, label, icon] of [
+		['next', 'Next', '\u25B6|'],
+		['previous', 'Previous', '|\u25C0'],
 	] as const) {
 		presets[id] = {
 			type: 'simple',
 			name: label,
-			style: { text: label, size: 'auto', color: WHITE, bgcolor: BLACK },
+			style: { text: `${icon}\\n${label}`, size: 14, color: WHITE, bgcolor: BLACK },
 			steps: [{ down: [{ actionId: id, options: {} }], up: [] }],
 			feedbacks: [working(id), failed(id)],
 		}
@@ -63,14 +63,14 @@ export function UpdatePresets(self: ModuleInstance): void {
 	presets.volume_up = {
 		type: 'simple',
 		name: 'Volume up',
-		style: { text: 'Vol +\\n$(music:volume)', size: 'auto', color: WHITE, bgcolor: BLACK },
+		style: { text: 'Vol +\\n$(music:volume)', size: 18, color: WHITE, bgcolor: BLACK },
 		steps: [{ down: [{ actionId: 'volume_up', options: { step: 5 } }], up: [] }],
 		feedbacks: [working('volume'), failed('volume')],
 	}
 	presets.volume_down = {
 		type: 'simple',
 		name: 'Volume down',
-		style: { text: 'Vol -\\n$(music:volume)', size: 'auto', color: WHITE, bgcolor: BLACK },
+		style: { text: 'Vol -\\n$(music:volume)', size: 18, color: WHITE, bgcolor: BLACK },
 		steps: [{ down: [{ actionId: 'volume_down', options: { step: 5 } }], up: [] }],
 		feedbacks: [working('volume'), failed('volume')],
 	}
@@ -79,7 +79,7 @@ export function UpdatePresets(self: ModuleInstance): void {
 		name: 'Now playing',
 		style: { text: '$(music:track)\\n$(music:artist)', size: 'auto', color: WHITE, bgcolor: BLACK },
 		steps: [{ down: [], up: [] }],
-		feedbacks: [{ feedbackId: 'no_track', options: {}, style: { text: 'NOW\\nPLAYING', color: GREY } }],
+		feedbacks: [{ feedbackId: 'no_track', options: {}, style: { text: 'NOW\\nPLAYING', size: 14, color: GREY } }],
 	}
 	presets.countdown = {
 		type: 'simple',
@@ -87,7 +87,7 @@ export function UpdatePresets(self: ModuleInstance): void {
 		style: { text: '$(music:remaining)', size: 'auto', color: WHITE, bgcolor: BLACK },
 		steps: [{ down: [], up: [] }],
 		feedbacks: [
-			{ feedbackId: 'no_track', options: {}, style: { text: 'TIME\\nLEFT', color: GREY } },
+			{ feedbackId: 'no_track', options: {}, style: { text: 'TIME\\nLEFT', size: 14, color: GREY } },
 			{ feedbackId: 'remaining_under', options: { seconds: 10 }, style: { bgcolor: RED, color: WHITE } },
 		],
 	}

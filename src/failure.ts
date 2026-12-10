@@ -55,7 +55,7 @@ export function describeFailure(
 	switch (code) {
 		case 'not_confirmed':
 			return {
-				short: 'Did not\ntake effect',
+				short: 'No\neffect',
 				long: 'Music accepted the command, but nothing changed. Check Music on that Mac.',
 			}
 		case 'not_running':
@@ -72,13 +72,13 @@ export function describeFailure(
 		case 'timeout':
 			return { short: 'No\nanswer', long: 'The Mac did not answer in time.' }
 		case 'busy':
-			return { short: 'Busy,\ntry again', long: 'The bridge was busy with another request. Try again.' }
+			return { short: 'Busy,\nretry', long: 'The bridge was busy with another request. Try again.' }
 		case 'unreachable':
-			return { short: 'Not\nconnected', long: 'Not connected to the bridge.' }
+			return { short: 'Not\nlinked', long: 'Not connected to the bridge.' }
 		case 'bridge_too_old':
 			return { short: 'Update\nbridge', long: 'The bridge on that Mac is too old for this action. Update it.' }
 		case 'bad_args':
-			return { short: 'Check the\nbutton', long: message }
+			return { short: 'Check\nbutton', long: message }
 		default:
 			return { short: 'Failed', long: message }
 	}
