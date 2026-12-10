@@ -1,6 +1,6 @@
 import { InstanceBase, InstanceStatus, type SomeCompanionConfigField } from '@companion-module/base'
 import { GetConfigFields, type ModuleConfig } from './config.js'
-import { UpdateVariableDefinitions, playerValues, type VariablesSchema } from './variables.js'
+import { UpdateVariableDefinitions, playerValues, updateValues, type VariablesSchema } from './variables.js'
 import { UpgradeScripts } from './upgrades.js'
 import { UpdateActions, type ActionsSchema } from './actions.js'
 import { UpdateFeedbacks, type FeedbacksSchema } from './feedbacks.js'
@@ -10,6 +10,7 @@ import type { Health, PlayerState, PlaylistRef } from './protocol.js'
 import { pickSong, project, resolvePlaylist, samePlaylists, type Timing } from './state.js'
 import { describeFailure, FAILURE_HOLD_MS, type FailureWording } from './failure.js'
 import { GUARDED_ACTIONS, InFlight } from './inflight.js'
+import { fetchLatestRelease, isNewer, type Release } from './update.js'
 
 export type ModuleSchema = {
 	config: ModuleConfig
@@ -26,6 +27,10 @@ const ACTION_BUDGET_MS = 4500
 /** Playing a song by title searches first; give up before sending if that took this long. */
 const SONG_DEADLINE_MS = 90_000
 const PLAYLIST_BACKOFF_MS = [1000, 2000, 5000, 10000, 10000]
+/** How often to ask GitHub for the newest bridge. */
+const UPDATE_CHECK_EVERY_MS = 24 * 60 * 60 * 1000
+/** A reconnecting bridge never causes a second automatic check sooner than this. */
+const UPDATE_CHECK_MIN_GAP_MS = 60 * 60 * 1000
 /** Reasons a read can succeed on a later try. */
 const RETRYABLE = new Set(['canceled', 'busy', 'timeout', 'not_running'])
 
@@ -55,6 +60,11 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		this.checkFeedbacks('action_pending')
 	})
 	#failureTimer: ReturnType<typeof setTimeout> | undefined
+	#bridgeVersion: string | undefined
+	#latest: Release | undefined
+	#lastUpdateCheck = 0
+	#updateTimer: ReturnType<typeof setInterval> | undefined
+	#updateLife = new AbortController()
 
 	constructor(internal: unknown) {
 		super(internal)
@@ -66,11 +76,16 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		this.#ticker = setInterval(() => {
 			this.#publish('tick')
 		}, 1000)
+		this.#updateTimer = setInterval(() => {
+			void this.#checkForUpdate(false)
+		}, UPDATE_CHECK_EVERY_MS)
 		this.#connect()
 	}
 
 	async destroy(): Promise<void> {
 		clearInterval(this.#ticker)
+		clearInterval(this.#updateTimer)
+		this.#updateLife.abort()
 		clearTimeout(this.#failureTimer)
 		this.#inflight.stop()
 		this.#life.abort()
@@ -81,9 +96,14 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 
 	async configUpdated(config: ModuleConfig): Promise<void> {
 		const sameLink = config.host === this.config.host && config.port === this.config.port
+		const wasChecking = this.#checkingEnabled()
 		this.config = config
+		if (this.#checkingEnabled() !== wasChecking) {
+			if (this.#checkingEnabled()) void this.#checkForUpdate(false)
+			else this.#latest = undefined
+		}
 		if (sameLink) {
-			// Only the default playlist changed: keep the connection and the playlist list.
+			// Only the default playlist (or the update check) changed: keep the connection and the playlist list.
 			this.#publish('event')
 			this.checkAllFeedbacks()
 			return
@@ -129,6 +149,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		this.#health = undefined
 		this.#healthOk = false
 		this.#hadProblem = false
+		this.#bridgeVersion = undefined
 		this.controlDisabled = false
 		this.#pendingVolume = undefined
 		this.#publish('event')
@@ -148,6 +169,9 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 				},
 				info: (info) => {
 					this.log('info', `Connected to apple-music-bridge ${info.version}`)
+					this.#bridgeVersion = info.version
+					this.#publish('event')
+					void this.#checkForUpdate(false)
 					UpdateActions(this) // the options depend on what this bridge can do
 					void this.#loadPlaylists(false)
 				},
@@ -226,6 +250,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 			...playerValues(this.playerState, t),
 			control: this.#health ? (this.#health.control ? 'on' : 'off') : 'unknown',
 			default_playlist: this.defaultPlaylist(),
+			...updateValues(this.#bridgeVersion, this.#latest?.version),
 		}
 		const changed: Partial<VariablesSchema> = {}
 		let timeChanged = false
@@ -484,5 +509,53 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 
 	async refreshPlaylists(): Promise<void> {
 		return this.#perform('refresh_playlists', async () => this.#loadPlaylists(true))
+	}
+
+	// ---- bridge updates ----
+
+	#checkingEnabled(): boolean {
+		return this.config?.check_updates !== false
+	}
+
+	/** Whether GitHub's newest release is newer than the bridge on that Mac. Read by the feedback. */
+	bridgeUpdateAvailable(): boolean {
+		return (
+			this.#bridgeVersion !== undefined &&
+			this.#latest !== undefined &&
+			isNewer(this.#latest.version, this.#bridgeVersion)
+		)
+	}
+
+	/** The "Check for a newer bridge now" action: asks right away, even when the daily check is off. */
+	async checkBridgeUpdate(): Promise<void> {
+		const error = await this.#checkForUpdate(true)
+		if (error) throw new Error(error)
+	}
+
+	/**
+	 * Asks GitHub for the newest release. A daily or reconnect check is skipped when checking is switched
+	 * off, or when one was made less than an hour ago. Returns a plain message when the question failed.
+	 */
+	async #checkForUpdate(manual: boolean): Promise<string | undefined> {
+		if (!manual && (!this.#checkingEnabled() || Date.now() - this.#lastUpdateCheck < UPDATE_CHECK_MIN_GAP_MS)) {
+			return undefined
+		}
+		this.#lastUpdateCheck = Date.now()
+		try {
+			this.#latest = await fetchLatestRelease(this.#updateLife.signal)
+			if (this.bridgeUpdateAvailable()) {
+				this.log(
+					'info',
+					`A newer bridge is available: ${this.#latest?.version ?? ''} (this Mac has ${this.#bridgeVersion ?? ''})`,
+				)
+			}
+			this.#publish('event')
+			return undefined
+		} catch (e) {
+			if (this.#updateLife.signal.aborted) return undefined
+			const reason = e instanceof Error ? e.message : String(e)
+			this.log('warn', `Could not check for a newer bridge: ${reason}`)
+			return `Could not check for a newer bridge: ${reason}`
+		}
 	}
 }

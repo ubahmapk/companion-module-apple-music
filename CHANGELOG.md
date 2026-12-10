@@ -41,10 +41,16 @@ Mute and Clear need a bridge that lists those features (0.2.0 or newer).
   action just failed, and an action is still running.
 - Variables: `state`, `track`, `artist`, `album`, `playlist`, `volume`, `muted`,
   `default_playlist`, `duration`, `elapsed`, `remaining` (as m:ss, and in
-  seconds), `control`, `last_result`, `last_error` and `failure_text`.
+  seconds), `control`, `last_result`, `last_error`, `failure_text`, `bridge_version`,
+  `latest_bridge_version` and `bridge_update`.
 - Presets: transport and volume buttons, Mute, a now-playing button, a countdown
   that turns red under 10 seconds, a default playlist button, and one button for
   every playlist on the Mac.
+- A way to see when a Mac's bridge is out of date: the variables `bridge_version`,
+  `latest_bridge_version` and `bridge_update`, the feedback "A newer bridge is
+  available", and the action "Check for a newer bridge now". Once a day the module
+  asks GitHub for the newest bridge release; a setting on each connection turns
+  that off. It only tells you; it does not install anything.
 - A failed action turns its button red for a few seconds with the reason in plain
   words. A slow action shows the button as blue "Working…", and pressing the same
   action again while it runs is ignored.

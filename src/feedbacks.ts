@@ -15,6 +15,7 @@ export type FeedbacksSchema = {
 	no_track: { type: 'boolean'; options: Record<string, never> }
 	muted: { type: 'boolean'; options: Record<string, never> }
 	default_playlist_playing: { type: 'boolean'; options: Record<string, never> }
+	bridge_update_available: { type: 'boolean'; options: Record<string, never> }
 }
 
 const same = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase()
@@ -216,6 +217,15 @@ export function UpdateFeedbacks(self: ModuleInstance): void {
 				},
 			],
 			callback: (f) => self.failedRecently(f.options.action),
+		},
+		bridge_update_available: {
+			name: 'A newer bridge is available',
+			description:
+				'True when a newer apple-music-bridge has been released than the one on this Mac. It needs "Check for a newer bridge" ticked in the connection settings (it is by default), or a press of "Check for a newer bridge now".',
+			type: 'boolean',
+			defaultStyle: { bgcolor: 0xcc6600, color: 0xffffff },
+			options: [],
+			callback: () => self.bridgeUpdateAvailable(),
 		},
 	}
 	self.setFeedbackDefinitions(defs)

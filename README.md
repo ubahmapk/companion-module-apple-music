@@ -20,6 +20,13 @@ affiliated with or endorsed by Apple. Released under the MIT license.
 The module needs Companion 5. The bridge must be version 0.2.0 or newer for Mute
 and Clear.
 
+## What it sends
+
+Once a day the module asks GitHub (`api.github.com`) for the newest
+apple-music-bridge release, so a button can show when a Mac is behind. The
+request carries no names, addresses or settings. A tick-box in each connection's
+settings turns it off. Everything else goes only to the Macs you configure.
+
 ## Status
 
 Tried with Companion 5.1.4 (in Docker) and the real bridge on one Mac. Not yet
