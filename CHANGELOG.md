@@ -1,0 +1,52 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+<!--
+Add a line under [Unreleased] with each change a user would notice, in plain
+words, under Added, Changed, Deprecated, Removed, Fixed or Security. When a
+release is tagged, rename [Unreleased] to the version and date (YYYY-MM-DD), add
+a new empty [Unreleased] above it, and add the link references at the bottom,
+for example:
+[Unreleased]: https://github.com/ubahmapk/companion-module-apple-music/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/ubahmapk/companion-module-apple-music/releases/tag/v0.2.0
+-->
+
+## [Unreleased]
+
+Nothing has been released yet. The first release will be 0.2.0 and will contain
+the following. It talks to
+[apple-music-bridge](https://github.com/ubahmapk/apple-music-bridge) on each Mac;
+Mute and Clear need a bridge that lists those features (0.2.0 or newer).
+
+### Added
+
+- A connection to the Music app on a Mac through apple-music-bridge. Its status
+  shows whether the bridge can be reached, whether Music is running, whether
+  remote control is on, and whether macOS has allowed the bridge to control Music.
+- Actions: play, pause, play or pause, next track, previous track, open Music,
+  clear (stop and unload the track), set volume, volume up and down, mute, unmute
+  and mute or unmute, and jump to a time in the song.
+- Play a playlist by name, play one song by title and artist (or id), optionally
+  stopping after it, and refresh the playlist list.
+- A default playlist for each connection, so one button can mean a different
+  playlist on each Mac. Actions play it and set it; the setting is a dropdown of
+  that Mac's playlists.
+- Feedbacks: player state, playlist playing (a dropdown of the Mac's playlists),
+  default playlist playing, song playing, time left under N seconds, time played
+  at least N seconds, muted, nothing loaded, remote control switched off, an
+  action just failed, and an action is still running.
+- Variables: `state`, `track`, `artist`, `album`, `playlist`, `volume`, `muted`,
+  `default_playlist`, `duration`, `elapsed`, `remaining` (as m:ss, and in
+  seconds), `control`, `last_result`, `last_error` and `failure_text`.
+- Presets: transport and volume buttons, Mute, a now-playing button, a countdown
+  that turns red under 10 seconds, a default playlist button, and one button for
+  every playlist on the Mac.
+- A failed action turns its button red for a few seconds with the reason in plain
+  words. A slow action shows the button as blue "Working…", and pressing the same
+  action again while it runs is ignored.
+
+[Unreleased]: https://github.com/ubahmapk/companion-module-apple-music/commits/main
