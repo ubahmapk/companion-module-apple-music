@@ -85,11 +85,9 @@ Both are MIT licensed. Both are at 0.2.0, with no tags or releases yet.
     yarn build
     yarn test
 
-Say which you ran. CI runs the lint and build steps and the shared "Check module"
-and "Package module" checks on pull requests. **It does not run the tests**: the
-test job in `.github/workflows/node.yaml` is commented out, so `yarn test` runs
-on your machine and nowhere else. Turning that job on is an open item.
-`src/text.test.ts` and `src/help.test.ts` fail when a new action,
+Say which you ran. CI runs the lint and build steps, the tests (the "Test" job in
+`.github/workflows/node.yaml`), and the shared "Check module" and "Package module"
+checks on pull requests. `src/text.test.ts` and `src/help.test.ts` fail when a new action,
 feedback, option or variable lacks text or is missing from `HELP.md`; fix the
 text, do not loosen the test. The code needs Node 26.5 and Yarn 4.
 
@@ -117,6 +115,5 @@ Say so in your own reports if you still have not checked these.
 
 - Cut the 0.2.0 release (the bridge first), then test the install steps from the
   real downloads.
-- Turn on the test job in `.github/workflows/node.yaml`.
 - Bump `typescript-eslint` and `vite` once the age gate allows.
 - A later phase on the bridge side: self-update. The module needs nothing for it.
