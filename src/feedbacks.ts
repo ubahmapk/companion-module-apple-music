@@ -1,6 +1,7 @@
 import type { CompanionFeedbackDefinitions } from '@companion-module/base'
 import type ModuleInstance from './main.js'
 import { FAILURE_ACTIONS } from './failure.js'
+import { playlistChoices } from './state.js'
 
 export type FeedbacksSchema = {
 	player_state: { type: 'boolean'; options: { state: string } }
@@ -18,6 +19,7 @@ const same = (a: string, b: string): boolean => a.trim().toLowerCase() === b.tri
 const PERSISTENT_ID = /^[0-9A-F]{16}$/
 
 export function UpdateFeedbacks(self: ModuleInstance): void {
+	const choices = playlistChoices(self.playlists ?? [])
 	const green = { bgcolor: 0x008800, color: 0xffffff }
 	const secondsField = {
 		id: 'seconds',
@@ -56,10 +58,11 @@ export function UpdateFeedbacks(self: ModuleInstance): void {
 			options: [
 				{
 					id: 'playlist',
-					type: 'textinput',
-					label: 'Playlist name (or id)',
-					default: '',
-					useVariables: true,
+					type: 'dropdown',
+					label: 'Playlist (by name; a playlist id also works)',
+					choices,
+					default: choices[0]?.id ?? '',
+					allowCustom: true,
 				},
 			],
 			callback: (f) => {

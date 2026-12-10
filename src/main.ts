@@ -241,6 +241,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		if (samePlaylists(this.playlists, list)) return
 		this.playlists = list
 		UpdateActions(this)
+		UpdateFeedbacks(this)
 		UpdatePresets(this)
 		this.checkAllFeedbacks()
 	}
