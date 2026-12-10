@@ -24,8 +24,19 @@ describe('presets', () => {
 
 	it('calls the old Stop button Clear', () => {
 		expect(presets.clear.name).toBe('Clear')
-		expect(presets.clear.style.text).toBe('Clear')
+		expect(presets.clear.style.text).toBe('\u23F9\\nClear')
 		expect(presets.stop).toBeUndefined()
+	})
+
+	it('puts the standard media symbol above the word on each transport button', () => {
+		const expected: Record<string, string> = {
+			play: '\u25B6\\nPlay',
+			pause: '\u23F8\\nPause',
+			clear: '\u23F9\\nClear',
+			next: '\u25B6|\\nNext',
+			previous: '|\u25C0\\nPrevious',
+		}
+		for (const [id, text] of Object.entries(expected)) expect(presets[id].style.text, id).toBe(text)
 	})
 
 	it('shows a label on Now playing and Time left while nothing is loaded', () => {

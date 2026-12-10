@@ -31,15 +31,15 @@ export function UpdatePresets(self: ModuleInstance): void {
 	const presets: CompanionPresetDefinitions<ModuleSchema> = {}
 
 	const transport = [
-		['play', 'Play', 'playing', GREEN],
-		['pause', 'Pause', 'paused', YELLOW],
-		['clear', 'Clear', 'stopped', RED],
+		['play', 'Play', '\u25B6', 'playing', GREEN],
+		['pause', 'Pause', '\u23F8', 'paused', YELLOW],
+		['clear', 'Clear', '\u23F9', 'stopped', RED],
 	] as const
-	for (const [id, label, state, colour] of transport) {
+	for (const [id, label, icon, state, colour] of transport) {
 		presets[id] = {
 			type: 'simple',
 			name: label,
-			style: { text: label, size: 18, color: WHITE, bgcolor: BLACK },
+			style: { text: `${icon}\\n${label}`, size: 18, color: WHITE, bgcolor: BLACK },
 			steps: [{ down: [{ actionId: id, options: {} }], up: [] }],
 			feedbacks: [
 				{ feedbackId: 'player_state', options: { state }, style: { bgcolor: colour, color: WHITE } },
@@ -48,14 +48,14 @@ export function UpdatePresets(self: ModuleInstance): void {
 			],
 		}
 	}
-	for (const [id, label] of [
-		['next', 'Next'],
-		['previous', 'Previous'],
+	for (const [id, label, icon] of [
+		['next', 'Next', '\u25B6|'],
+		['previous', 'Previous', '|\u25C0'],
 	] as const) {
 		presets[id] = {
 			type: 'simple',
 			name: label,
-			style: { text: label, size: id === 'previous' ? 14 : 18, color: WHITE, bgcolor: BLACK },
+			style: { text: `${icon}\\n${label}`, size: id === 'previous' ? 14 : 18, color: WHITE, bgcolor: BLACK },
 			steps: [{ down: [{ actionId: id, options: {} }], up: [] }],
 			feedbacks: [working(id), failed(id)],
 		}
