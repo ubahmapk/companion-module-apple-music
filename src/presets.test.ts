@@ -44,6 +44,7 @@ describe('presets', () => {
 			const fb = presets[id].feedbacks
 			const last = fb[fb.length - 1]
 			expect(last.feedbackId, id).toBe('action_failed')
+			expect(fb[fb.length - 2].feedbackId, id).toBe('action_pending')
 			expect(known.has(String(last.options.action)), id).toBe(true)
 		}
 	})

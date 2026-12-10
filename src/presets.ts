@@ -9,6 +9,15 @@ const GREEN = 0x008800
 const YELLOW = 0xcc9900
 const RED = 0xcc0000
 const GREY = 0x999999
+const BLUE = 0x0044aa
+
+/** Blue, "Working…", while this action is still running after a moment. */
+const working = (action: string) =>
+	({
+		feedbackId: 'action_pending',
+		options: { action },
+		style: { bgcolor: BLUE, color: WHITE, text: 'Working…' },
+	}) as const
 
 /** Red, with the reason as the button text, for a few seconds after this action fails. */
 const failed = (action: string) =>
@@ -34,6 +43,7 @@ export function UpdatePresets(self: ModuleInstance): void {
 			steps: [{ down: [{ actionId: id, options: {} }], up: [] }],
 			feedbacks: [
 				{ feedbackId: 'player_state', options: { state }, style: { bgcolor: colour, color: WHITE } },
+				working(id),
 				failed(id),
 			],
 		}
@@ -47,7 +57,7 @@ export function UpdatePresets(self: ModuleInstance): void {
 			name: label,
 			style: { text: label, size: 'auto', color: WHITE, bgcolor: BLACK },
 			steps: [{ down: [{ actionId: id, options: {} }], up: [] }],
-			feedbacks: [failed(id)],
+			feedbacks: [working(id), failed(id)],
 		}
 	}
 	presets.volume_up = {
@@ -55,14 +65,14 @@ export function UpdatePresets(self: ModuleInstance): void {
 		name: 'Volume up',
 		style: { text: 'Vol +\\n$(music:volume)', size: 'auto', color: WHITE, bgcolor: BLACK },
 		steps: [{ down: [{ actionId: 'volume_up', options: { step: 5 } }], up: [] }],
-		feedbacks: [failed('volume')],
+		feedbacks: [working('volume'), failed('volume')],
 	}
 	presets.volume_down = {
 		type: 'simple',
 		name: 'Volume down',
 		style: { text: 'Vol -\\n$(music:volume)', size: 'auto', color: WHITE, bgcolor: BLACK },
 		steps: [{ down: [{ actionId: 'volume_down', options: { step: 5 } }], up: [] }],
-		feedbacks: [failed('volume')],
+		feedbacks: [working('volume'), failed('volume')],
 	}
 	presets.now_playing = {
 		type: 'simple',
