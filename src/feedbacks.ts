@@ -10,6 +10,7 @@ export type FeedbacksSchema = {
 	elapsed_at_least: { type: 'boolean'; options: { seconds: number } }
 	control_disabled: { type: 'boolean'; options: Record<string, never> }
 	action_failed: { type: 'boolean'; options: { action: string } }
+	action_pending: { type: 'boolean'; options: { action: string } }
 	no_track: { type: 'boolean'; options: Record<string, never> }
 }
 
@@ -120,6 +121,23 @@ export function UpdateFeedbacks(self: ModuleInstance): void {
 			defaultStyle: { color: 0x999999 },
 			options: [],
 			callback: () => !self.playerState?.track,
+		},
+		action_pending: {
+			name: 'An action is still running',
+			description:
+				'True while an action has been running for more than a moment, so the person knows the press was received. Quick actions never show it. Put it before "An action just failed" so a failure wins.',
+			type: 'boolean',
+			defaultStyle: { bgcolor: 0x0044aa, color: 0xffffff, text: 'Working…' },
+			options: [
+				{
+					id: 'action',
+					type: 'dropdown',
+					label: 'Which action',
+					default: 'any',
+					choices: FAILURE_ACTIONS,
+				},
+			],
+			callback: (f) => self.pendingFor(f.options.action),
 		},
 		action_failed: {
 			name: 'An action just failed (for about 3 seconds)',

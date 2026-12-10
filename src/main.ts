@@ -9,6 +9,7 @@ import { BridgeClient, type LinkProblem } from './client.js'
 import type { Health, PlayerState, PlaylistRef } from './protocol.js'
 import { pickSong, project, resolvePlaylist, samePlaylists, type Timing } from './state.js'
 import { describeFailure, FAILURE_HOLD_MS, type FailureWording } from './failure.js'
+import { GUARDED_ACTIONS, InFlight } from './inflight.js'
 
 export type ModuleSchema = {
 	config: ModuleConfig
@@ -50,6 +51,9 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 	#ticker: ReturnType<typeof setInterval> | undefined
 	#published: Partial<VariablesSchema> = {}
 	#failure: { action: string } | undefined
+	#inflight = new InFlight(() => {
+		this.checkFeedbacks('action_pending')
+	})
 	#failureTimer: ReturnType<typeof setTimeout> | undefined
 
 	constructor(internal: unknown) {
@@ -68,6 +72,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 	async destroy(): Promise<void> {
 		clearInterval(this.#ticker)
 		clearTimeout(this.#failureTimer)
+		this.#inflight.stop()
 		this.#life.abort()
 		this.#loadGeneration++
 		this.#client?.stop()
@@ -282,6 +287,11 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		return this.#failure !== undefined && (action === 'any' || action === this.#failure.action)
 	}
 
+	/** Whether the action has been running long enough to show as working. Read by the feedback. */
+	pendingFor(action: string): boolean {
+		return this.#inflight.pending(action)
+	}
+
 	#clearFailure(): void {
 		clearTimeout(this.#failureTimer)
 		if (this.#failure === undefined) return
@@ -317,9 +327,16 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 	 */
 	async #perform(label: string, work: () => Promise<Outcome>): Promise<void> {
 		if (!this.#client) throw new Error('Not connected to the bridge')
+		if (!this.#inflight.begin(label, GUARDED_ACTIONS.has(label))) {
+			this.log('debug', `${label} ignored: the last press is still being handled`)
+			return
+		}
 		const done = work()
 			.catch((e: unknown): Outcome => fail('internal', e instanceof Error ? e.message : String(e)))
 			.then((o) => ({ o, words: this.#record(label, o) }))
+			.finally(() => {
+				this.#inflight.end(label)
+			})
 		let timer: ReturnType<typeof setTimeout> | undefined
 		try {
 			const early = await Promise.race([
