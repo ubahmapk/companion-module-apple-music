@@ -24,8 +24,8 @@ describe('describeFailure', () => {
 	})
 
 	it('does not claim nothing is loaded when a track is loaded, or when the state is unknown', () => {
-		expect(describeFailure('play', 'not_confirmed', 'x', paused).short).toBe('Did not\ntake effect')
-		expect(describeFailure('play', 'not_confirmed', 'x', null).short).toBe('Did not\ntake effect')
+		expect(describeFailure('play', 'not_confirmed', 'x', paused).short).toBe('No\neffect')
+		expect(describeFailure('play', 'not_confirmed', 'x', null).short).toBe('No\neffect')
 	})
 
 	it('says nothing is loaded for Next and Previous on a Music with no track', () => {
@@ -37,8 +37,8 @@ describe('describeFailure', () => {
 	})
 
 	it('does not claim that for other actions, or when a track is loaded', () => {
-		expect(describeFailure('pause', 'not_confirmed', 'x', stopped).short).toBe('Did not\ntake effect')
-		expect(describeFailure('next', 'not_confirmed', 'x', paused).short).toBe('Did not\ntake effect')
+		expect(describeFailure('pause', 'not_confirmed', 'x', stopped).short).toBe('No\neffect')
+		expect(describeFailure('next', 'not_confirmed', 'x', paused).short).toBe('No\neffect')
 	})
 
 	it('has plain words for each known code, and keeps the bridge text for the rest', () => {
@@ -54,7 +54,7 @@ describe('describeFailure', () => {
 		expect(describeFailure('pause', 'something_new', 'raw', paused)).toEqual({ short: 'Failed', long: 'raw' })
 	})
 
-	it('keeps button text short enough to fit: two short lines at most', () => {
+	it('keeps button text short enough to fit: two lines of 8 characters at most, which fit a button at size 14', () => {
 		for (const code of [
 			'not_confirmed',
 			'not_running',
@@ -62,10 +62,14 @@ describe('describeFailure', () => {
 			'control_disabled',
 			'not_found',
 			'timeout',
+			'busy',
+			'unreachable',
+			'bridge_too_old',
+			'bad_args',
 		]) {
 			const lines = describeFailure('play', code, 'm', stopped).short.split('\n')
 			expect(lines.length, code).toBeLessThanOrEqual(2)
-			for (const l of lines) expect(l.length, `${code}: ${l}`).toBeLessThanOrEqual(12)
+			for (const l of lines) expect(l.length, `${code}: ${l}`).toBeLessThanOrEqual(8)
 		}
 	})
 })
