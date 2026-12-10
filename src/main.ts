@@ -367,6 +367,15 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		return this.#perform(name, async () => this.#command(name))
 	}
 
+	/** Mutes or unmutes: the bridge sets the volume to 0, or back to the level from before. */
+	async setMute(want: 'mute' | 'unmute' | 'toggle'): Promise<void> {
+		return this.#perform('mute', async () => {
+			if (!this.hasFeature('mute')) return fail('bridge_too_old', 'This bridge is too old to Mute; update it')
+			const on = want === 'toggle' ? !(this.playerState?.muted ?? this.playerState?.volume === 0) : want === 'mute'
+			return this.#command(on ? 'mute' : 'unmute')
+		})
+	}
+
 	/** Stops playback and unloads the track. Older bridges called this `stop`, so ask first. */
 	async clear(): Promise<void> {
 		return this.#perform('clear', async () => {

@@ -9,6 +9,7 @@ export type VariablesSchema = {
 	album: string
 	playlist: string
 	volume: number
+	muted: string
 	duration: string
 	duration_seconds: number
 	elapsed: string
@@ -29,6 +30,7 @@ export function UpdateVariableDefinitions(self: ModuleInstance): void {
 		album: { name: 'Album' },
 		playlist: { name: 'Playlist' },
 		volume: { name: 'Volume (0 to 100)' },
+		muted: { name: 'Muted (yes, no, unknown)' },
 		duration: { name: 'Track length (m:ss)' },
 		duration_seconds: { name: 'Track length in seconds' },
 		elapsed: { name: 'Time played (m:ss)' },
@@ -54,6 +56,7 @@ export function playerValues(
 	| 'album'
 	| 'playlist'
 	| 'volume'
+	| 'muted'
 	| 'duration'
 	| 'duration_seconds'
 	| 'elapsed'
@@ -68,6 +71,7 @@ export function playerValues(
 		album: s?.track?.album ?? '',
 		playlist: s?.playlist?.name ?? '',
 		volume: s?.volume ?? 0,
+		muted: s ? ((s.muted ?? s.volume === 0) ? 'yes' : 'no') : 'unknown',
 		duration: clock(t.duration),
 		duration_seconds: t.duration === undefined ? 0 : Math.round(t.duration),
 		elapsed: clock(t.elapsed),

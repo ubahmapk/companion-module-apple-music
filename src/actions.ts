@@ -12,6 +12,9 @@ export type ActionsSchema = {
 	next: { options: NoOptions }
 	previous: { options: NoOptions }
 	open: { options: NoOptions }
+	mute: { options: NoOptions }
+	unmute: { options: NoOptions }
+	toggle_mute: { options: NoOptions }
 	volume_set: { options: { level: number } }
 	volume_up: { options: { step: number } }
 	volume_down: { options: { step: number } }
@@ -69,6 +72,9 @@ export function UpdateActions(self: ModuleInstance): void {
 		next: { name: 'Next track', options: [], callback: async () => self.sendSimple('next') },
 		previous: { name: 'Previous track', options: [], callback: async () => self.sendSimple('previous') },
 		open: { name: 'Open Music', options: [], callback: async () => self.sendSimple('open') },
+		mute: { name: 'Mute', options: [], callback: async () => self.setMute('mute') },
+		unmute: { name: 'Unmute', options: [], callback: async () => self.setMute('unmute') },
+		toggle_mute: { name: 'Mute or unmute', options: [], callback: async () => self.setMute('toggle') },
 		volume_set: {
 			name: 'Set volume',
 			options: [

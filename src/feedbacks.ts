@@ -13,6 +13,7 @@ export type FeedbacksSchema = {
 	action_failed: { type: 'boolean'; options: { action: string } }
 	action_pending: { type: 'boolean'; options: { action: string } }
 	no_track: { type: 'boolean'; options: Record<string, never> }
+	muted: { type: 'boolean'; options: Record<string, never> }
 }
 
 const same = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase()
@@ -108,6 +109,13 @@ export function UpdateFeedbacks(self: ModuleInstance): void {
 				const e = self.timing().elapsed
 				return e !== undefined && e >= f.options.seconds
 			},
+		},
+		muted: {
+			name: 'Muted (volume is 0)',
+			type: 'boolean',
+			defaultStyle: { bgcolor: 0xcc0000, color: 0xffffff },
+			options: [],
+			callback: () => self.playerState?.muted ?? self.playerState?.volume === 0,
 		},
 		control_disabled: {
 			name: 'Remote control is switched off on the Mac',
