@@ -55,7 +55,7 @@ export function UpdatePresets(self: ModuleInstance): void {
 		presets[id] = {
 			type: 'simple',
 			name: label,
-			style: { text: `${icon}\\n${label}`, size: id === 'previous' ? 14 : 18, color: WHITE, bgcolor: BLACK },
+			style: { text: `${icon}\\n${label}`, size: 14, color: WHITE, bgcolor: BLACK },
 			steps: [{ down: [{ actionId: id, options: {} }], up: [] }],
 			feedbacks: [working(id), failed(id)],
 		}

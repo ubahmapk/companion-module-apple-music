@@ -39,6 +39,10 @@ describe('presets', () => {
 		for (const [id, text] of Object.entries(expected)) expect(presets[id].style.text, id).toBe(text)
 	})
 
+	it('draws the symbol the same size on Previous and Next', () => {
+		expect(presets.previous.style.size).toBe(presets.next.style.size)
+	})
+
 	it('shows a label on Now playing and Time left while nothing is loaded', () => {
 		for (const id of ['now_playing', 'countdown']) {
 			const f = presets[id].feedbacks.find((x) => x.feedbackId === 'no_track')
