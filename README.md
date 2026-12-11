@@ -11,8 +11,8 @@ affiliated with or endorsed by Apple. Released under the MIT license.
 ## Install in Companion
 
 1. Download the `.tgz` file from the [Releases page](https://github.com/ubahmapk/companion-module-apple-music/releases).
-2. In Companion 5, open the **Modules** page and import the file as a module
-   package.
+2. In Companion 5, open the **Modules** page, choose **Import module package**,
+   and select the file.
 3. Add a connection from **Apple Music** and follow the setup in
    [HELP.md](./companion/HELP.md). The same text appears in Companion's help
    panel for the module.
@@ -29,8 +29,10 @@ settings turns it off. Everything else goes only to the Macs you configure.
 
 ## Status
 
-Tried with Companion 5.1.4 (in Docker) and the real bridge on one Mac. Not yet
-tried on Companion 5.0.2 or across a physical network.
+Tried with Companion 5.0.2 and 5.1.4 (in Docker) and the real bridge on one Mac.
+On 5.0.2 the package from the 0.2.0 release installed, the connection read live
+state, and every bridge command was checked over HTTP. Not yet tried: pressing
+the module's buttons in Companion, and a physical network.
 
 ## More
 
