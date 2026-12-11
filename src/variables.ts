@@ -1,6 +1,7 @@
 import type ModuleInstance from './main.js'
 import type { PlayerState } from './protocol.js'
 import { clock, type Timing } from './state.js'
+import { isNewer } from './update.js'
 
 export type VariablesSchema = {
 	state: string
@@ -21,6 +22,9 @@ export type VariablesSchema = {
 	last_error: string
 	failure_text: string
 	default_playlist: string
+	bridge_version: string
+	latest_bridge_version: string
+	bridge_update: string
 }
 
 export function UpdateVariableDefinitions(self: ModuleInstance): void {
@@ -43,7 +47,22 @@ export function UpdateVariableDefinitions(self: ModuleInstance): void {
 		last_error: { name: 'Message for the last failed action' },
 		failure_text: { name: 'Short text for a button while its action has just failed (blank otherwise)' },
 		default_playlist: { name: 'Default playlist set on this connection (blank if none)' },
+		bridge_version: { name: 'Version of the bridge on that Mac (blank until connected)' },
+		latest_bridge_version: { name: 'Newest bridge version released (blank until checked)' },
+		bridge_update: { name: 'Newer bridge available (yes, no, unknown)' },
 	})
+}
+
+/** The bridge's own version, the newest release, and whether the bridge is behind. */
+export function updateValues(
+	bridge: string | undefined,
+	latest: string | undefined,
+): Pick<VariablesSchema, 'bridge_version' | 'latest_bridge_version' | 'bridge_update'> {
+	return {
+		bridge_version: bridge ?? '',
+		latest_bridge_version: latest ?? '',
+		bridge_update: bridge && latest ? (isNewer(latest, bridge) ? 'yes' : 'no') : 'unknown',
+	}
 }
 
 /** Values for the player variables; blank or unknown when the bridge reports nothing. */

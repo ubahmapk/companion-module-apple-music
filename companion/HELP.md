@@ -29,6 +29,10 @@ If Companion runs on the same Mac as the bridge, step 2 is not needed. Use
   `hosts` in its settings file.
 - **Bridge port**: 8765 unless changed.
 - **Default playlist (optional)**: a playlist on that Mac. See "Default playlist".
+- **Check for a newer bridge**: ticked by default. Once a day the module asks
+  GitHub (`api.github.com`) for the newest bridge release, so a button can show
+  when a Mac is behind. See "Knowing when the bridge is out of date". Untick it to
+  stop the checks.
 
 The status shows whether the bridge can be reached, whether Music is running,
 whether remote control is switched on, and whether macOS has allowed the bridge
@@ -53,27 +57,28 @@ playlist". The timing is accurate to about a second or two.
 
 ### Actions
 
-| Action | What it does |
-|---|---|
-| Play | Starts or resumes playback. |
-| Pause | Pauses playback. |
-| Play or pause | Pauses if playing and plays if paused. |
-| Next track | Skips to the next song. |
-| Previous track | Goes to the previous song. |
-| Open Music | Opens the Music app if it is closed. |
-| Clear | Stops and unloads the track, so nothing is loaded until you choose something. Needs a bridge that lists the `clear` feature. |
-| Set volume | Sets Music's own volume (0 to 100), not the Mac's system volume. |
-| Volume up | Raises the volume by a step. |
-| Volume down | Lowers the volume by a step. |
-| Mute | Sets the volume to 0 and remembers the level. |
-| Unmute | Puts the remembered level back (30 if the bridge restarted while muted). |
-| Mute or unmute | Mutes if audible and unmutes if at 0. Music's own mute setting does not work, so "muted" here means the volume is 0. Mute needs a bridge that lists the `mute` feature. |
-| Jump to a time in the song | Moves to a number of seconds from the start. |
-| Play playlist | Plays a playlist, chosen by name. Buttons that use a name also work on another Mac that has a playlist of the same name. If two playlists share a name, nothing plays and the action says why; rename one in Music. |
-| Play song | Plays one song. Type the exact title, and the artist if the title is common. Only songs in that Mac's library can be found. If more than one song matches, nothing plays and the action says why; add the artist, or use the song's id. Tick "Stop after this song" to play just that song. |
-| Play the default playlist | Plays the playlist set for this connection. If none is set, it fails with "No default". |
-| Set the default playlist | Saves a new default playlist in this connection. Empty clears it. |
-| Refresh the playlist list | Reads the Mac's playlists again. This also happens when the connection starts and when Music is opened. |
+| Action                       | What it does                                                                                                                                                                                                                                                                                |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Play                         | Starts or resumes playback.                                                                                                                                                                                                                                                                 |
+| Pause                        | Pauses playback.                                                                                                                                                                                                                                                                            |
+| Play or pause                | Pauses if playing and plays if paused.                                                                                                                                                                                                                                                      |
+| Next track                   | Skips to the next song.                                                                                                                                                                                                                                                                     |
+| Previous track               | Goes to the previous song.                                                                                                                                                                                                                                                                  |
+| Open Music                   | Opens the Music app if it is closed.                                                                                                                                                                                                                                                        |
+| Clear                        | Stops and unloads the track, so nothing is loaded until you choose something. Needs a bridge that lists the `clear` feature.                                                                                                                                                                |
+| Set volume                   | Sets Music's own volume (0 to 100), not the Mac's system volume.                                                                                                                                                                                                                            |
+| Volume up                    | Raises the volume by a step.                                                                                                                                                                                                                                                                |
+| Volume down                  | Lowers the volume by a step.                                                                                                                                                                                                                                                                |
+| Mute                         | Sets the volume to 0 and remembers the level.                                                                                                                                                                                                                                               |
+| Unmute                       | Puts the remembered level back (30 if the bridge restarted while muted).                                                                                                                                                                                                                    |
+| Mute or unmute               | Mutes if audible and unmutes if at 0. Music's own mute setting does not work, so "muted" here means the volume is 0. Mute needs a bridge that lists the `mute` feature.                                                                                                                     |
+| Jump to a time in the song   | Moves to a number of seconds from the start.                                                                                                                                                                                                                                                |
+| Play playlist                | Plays a playlist, chosen by name. Buttons that use a name also work on another Mac that has a playlist of the same name. If two playlists share a name, nothing plays and the action says why; rename one in Music.                                                                         |
+| Play song                    | Plays one song. Type the exact title, and the artist if the title is common. Only songs in that Mac's library can be found. If more than one song matches, nothing plays and the action says why; add the artist, or use the song's id. Tick "Stop after this song" to play just that song. |
+| Play the default playlist    | Plays the playlist set for this connection. If none is set, it fails with "No default".                                                                                                                                                                                                     |
+| Set the default playlist     | Saves a new default playlist in this connection. Empty clears it.                                                                                                                                                                                                                           |
+| Refresh the playlist list    | Reads the Mac's playlists again. This also happens when the connection starts and when Music is opened.                                                                                                                                                                                     |
+| Check for a newer bridge now | Asks GitHub right away whether a newer bridge has been released. Works even when the daily check is switched off.                                                                                                                                                                           |
 
 #### Default playlist
 
@@ -97,19 +102,20 @@ cannot skip two songs.
 
 ### Feedbacks
 
-| Feedback | True when |
-|---|---|
-| Player is in a state | Music is playing, paused or stopped, as chosen. |
-| Playlist is playing | The chosen playlist is the one playing. |
-| Song is playing | The song with that title (and artist) or id is playing. |
-| Time left is under (seconds) | Fewer than that many seconds are left in the song. |
-| Time played is at least (seconds) | The song has played for at least that many seconds. |
-| The default playlist is playing | The connection's default playlist is playing. |
-| Muted | The volume is 0. |
-| Remote control is switched off on the Mac | The bridge is refusing commands. |
-| Nothing is loaded in Music | No song is loaded, or the Mac cannot be reached. The presets use it to label buttons that would otherwise be blank. |
-| An action is still running | An action has run for more than a moment. |
-| An action just failed | An action failed in the last few seconds. |
+| Feedback                                  | True when                                                                                                           |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Player is in a state                      | Music is playing, paused or stopped, as chosen.                                                                     |
+| Playlist is playing                       | The chosen playlist is the one playing.                                                                             |
+| Song is playing                           | The song with that title (and artist) or id is playing.                                                             |
+| Time left is under (seconds)              | Fewer than that many seconds are left in the song.                                                                  |
+| Time played is at least (seconds)         | The song has played for at least that many seconds.                                                                 |
+| The default playlist is playing           | The connection's default playlist is playing.                                                                       |
+| Muted                                     | The volume is 0.                                                                                                    |
+| Remote control is switched off on the Mac | The bridge is refusing commands.                                                                                    |
+| Nothing is loaded in Music                | No song is loaded, or the Mac cannot be reached. The presets use it to label buttons that would otherwise be blank. |
+| An action is still running                | An action has run for more than a moment.                                                                           |
+| An action just failed                     | An action failed in the last few seconds.                                                                           |
+| A newer bridge is available               | A newer bridge has been released than the one on that Mac.                                                          |
 
 The time feedbacks can be used as triggers. They are not SMPTE timecode.
 
@@ -117,24 +123,42 @@ The time feedbacks can be used as triggers. They are not SMPTE timecode.
 
 Use them in button text as `$(connection name:variable)`.
 
-| Variable | Value |
-|---|---|
-| `state` | playing, paused, stopped or unknown |
-| `track`, `artist`, `album` | The song now playing |
-| `playlist` | The playlist now playing |
-| `volume` | Music's volume, 0 to 100 |
-| `muted` | yes, no or unknown |
-| `default_playlist` | This connection's default playlist, blank if none |
-| `duration`, `elapsed`, `remaining` | Song length, time played, time left, as m:ss |
-| `duration_seconds`, `elapsed_seconds`, `remaining_seconds` | The same in seconds |
-| `control` | on or off: whether the bridge accepts commands |
-| `last_result` | ok, or the failure code of the last action |
-| `last_error` | The message for the last failed action |
-| `failure_text` | Short text while a button's action has just failed, blank otherwise |
+| Variable                                                   | Value                                                               |
+| ---------------------------------------------------------- | ------------------------------------------------------------------- |
+| `state`                                                    | playing, paused, stopped or unknown                                 |
+| `track`, `artist`, `album`                                 | The song now playing                                                |
+| `playlist`                                                 | The playlist now playing                                            |
+| `volume`                                                   | Music's volume, 0 to 100                                            |
+| `muted`                                                    | yes, no or unknown                                                  |
+| `default_playlist`                                         | This connection's default playlist, blank if none                   |
+| `duration`, `elapsed`, `remaining`                         | Song length, time played, time left, as m:ss                        |
+| `duration_seconds`, `elapsed_seconds`, `remaining_seconds` | The same in seconds                                                 |
+| `control`                                                  | on or off: whether the bridge accepts commands                      |
+| `last_result`                                              | ok, or the failure code of the last action                          |
+| `last_error`                                               | The message for the last failed action                              |
+| `failure_text`                                             | Short text while a button's action has just failed, blank otherwise |
+| `bridge_version`                                           | The version of the bridge on that Mac, blank until connected        |
+| `latest_bridge_version`                                    | The newest bridge version released, blank until checked             |
+| `bridge_update`                                            | yes, no or unknown: whether a newer bridge exists                   |
 
 Companion also lets you use its own local, page and connection variables in the
 text fields of actions and feedbacks that accept variables, such as a song's
 title.
+
+### Knowing when the bridge is out of date
+
+The module checks GitHub once a day, and again when it connects, for the newest
+published bridge release. If it is newer than the bridge on a Mac, the variable
+`bridge_update` becomes `yes` and the feedback "A newer bridge is available"
+turns on. To see it, put that feedback on any button, or show
+`$(<connection name>:bridge_version)` and `$(<connection name>:latest_bridge_version)`
+in its text. To check at once after a release, press "Check for a newer bridge
+now".
+
+This only tells you. It does not install anything: to update a Mac, follow the
+update steps in the bridge's README. The only thing the module sends is the
+request itself, to `api.github.com`; it carries no names, addresses or settings.
+Unticking **Check for a newer bridge** stops it.
 
 ### Presets
 
@@ -145,18 +169,18 @@ Mac has been reached).
 
 ### Troubleshooting
 
-| What you see | What to do |
-|---|---|
-| Status: "Enter the Mac address and the bridge port" | Fill in both settings. |
-| Status shows a connection failure | Check that the bridge is running, the address and port are right, and the Mac's bridge lists this Companion under **Change Companion address…**. The bridge's menu line **Last refused** shows who was turned away. |
-| Status: "Music is not running on that Mac" | Open Music, or use the Open Music action. |
-| Status: "Remote control is switched off on the Mac" | Tick **Allow remote control** in the bridge's menu. |
-| Status mentions macOS permission | In System Settings, Privacy & Security, Automation, allow Apple Music Bridge to control Music. |
-| Button: "Nothing to play" or "Nothing loaded" | Choose a song or playlist in Music first. |
-| Button: "No effect" | Music accepted the command but nothing changed. Look at Music on that Mac. |
-| Button: "Not found" | No playlist or song has that name. Check the spelling, or refresh the playlist list. |
-| Button: "No default" | Set the connection's Default playlist. |
-| Button: "Update bridge" | The bridge is older than this action needs. Update it. |
-| Button: "Not linked" | Companion is not connected to the bridge. |
-| Button: "No answer" or "Busy, retry" | The Mac was slow. Press again. |
-| Button: "Control is off" | Remote control is switched off on the bridge. |
+| What you see                                        | What to do                                                                                                                                                                                                          |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Status: "Enter the Mac address and the bridge port" | Fill in both settings.                                                                                                                                                                                              |
+| Status shows a connection failure                   | Check that the bridge is running, the address and port are right, and the Mac's bridge lists this Companion under **Change Companion address…**. The bridge's menu line **Last refused** shows who was turned away. |
+| Status: "Music is not running on that Mac"          | Open Music, or use the Open Music action.                                                                                                                                                                           |
+| Status: "Remote control is switched off on the Mac" | Tick **Allow remote control** in the bridge's menu.                                                                                                                                                                 |
+| Status mentions macOS permission                    | In System Settings, Privacy & Security, Automation, allow Apple Music Bridge to control Music.                                                                                                                      |
+| Button: "Nothing to play" or "Nothing loaded"       | Choose a song or playlist in Music first.                                                                                                                                                                           |
+| Button: "No effect"                                 | Music accepted the command but nothing changed. Look at Music on that Mac.                                                                                                                                          |
+| Button: "Not found"                                 | No playlist or song has that name. Check the spelling, or refresh the playlist list.                                                                                                                                |
+| Button: "No default"                                | Set the connection's Default playlist.                                                                                                                                                                              |
+| Button: "Update bridge"                             | The bridge is older than this action needs. Update it.                                                                                                                                                              |
+| Button: "Not linked"                                | Companion is not connected to the bridge.                                                                                                                                                                           |
+| Button: "No answer" or "Busy, retry"                | The Mac was slow. Press again.                                                                                                                                                                                      |
+| Button: "Control is off"                            | Remote control is switched off on the bridge.                                                                                                                                                                       |

@@ -24,6 +24,7 @@ export type ActionsSchema = {
 	set_default_playlist: { options: { playlist: string } }
 	play_song: { options: { title: string; artist: string; id: string; once?: boolean } }
 	refresh_playlists: { options: NoOptions }
+	check_bridge_update: { options: NoOptions }
 }
 
 export function UpdateActions(self: ModuleInstance): void {
@@ -247,6 +248,13 @@ export function UpdateActions(self: ModuleInstance): void {
 				"Reads the Mac's playlists again so the playlist dropdowns and preset buttons are up to date. This also happens when the connection is made.",
 			options: [],
 			callback: async () => self.refreshPlaylists(),
+		},
+		check_bridge_update: {
+			name: 'Check for a newer bridge now',
+			description:
+				'Asks GitHub right away whether a newer apple-music-bridge has been released, and updates the bridge version variables and the "A newer bridge is available" feedback. This works even when the daily check is switched off in the settings.',
+			options: [],
+			callback: async () => self.checkBridgeUpdate(),
 		},
 	}
 	self.setActionDefinitions(defs)

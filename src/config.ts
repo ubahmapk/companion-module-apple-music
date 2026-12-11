@@ -7,6 +7,8 @@ export type ModuleConfig = {
 	port: number
 	/** Playlist name (or id) for "Play the default playlist"; blank for none. */
 	default_playlist?: string
+	/** Ask GitHub once a day whether a newer bridge exists. On unless set to false. */
+	check_updates?: boolean
 }
 
 /** The playlists are this Mac's, once read; the list is read again each time the settings are opened. */
@@ -50,6 +52,15 @@ export function GetConfigFields(playlists: PlaylistRef[] = []): SomeCompanionCon
 			allowCustom: true,
 			tooltip:
 				'A playlist on this Mac, by name (a playlist id also works). "Play the default playlist" plays it; "Set the default playlist" changes it. The list is empty until the Mac has been reached.',
+		},
+		{
+			type: 'checkbox',
+			id: 'check_updates',
+			label: 'Check for a newer bridge',
+			tooltip:
+				'Once a day, ask GitHub (api.github.com) for the newest apple-music-bridge release, so a button can show when the Mac is behind. Nothing is sent about you or your Macs. Untick to stop the checks.',
+			width: 12,
+			default: true,
 		},
 	]
 }
