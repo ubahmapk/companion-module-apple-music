@@ -17,6 +17,11 @@ for example:
 
 ## [Unreleased]
 
+### Changed
+
+- The README names the **Import module package** button and says what has been
+  tried so far.
+
 ## [0.2.0] - 2026-12-10
 
 The first release. It talks to

@@ -25,7 +25,7 @@ changes:
 | `ubahmapk/companion-module-apple-music` (this one) | the Companion module                                                             |
 | `ubahmapk/apple-music-bridge`                      | the program on each Mac; its `HANDOFF.md` and `docs/API.md` hold the bridge side |
 
-Both are MIT licensed. Both are at 0.2.0, with no tags or releases yet.
+Both are MIT licensed. The module is released at 0.2.0 and the bridge at 0.2.1 (2026-12-10/11).
 
 ## Decisions, and why
 
@@ -105,16 +105,23 @@ Dependencies: the dev tools were brought up to date in the last pass.
 
 Say so in your own reports if you still have not checked these.
 
-- **Companion 5.0.2.** The module was tried against Companion 5.1.4 in Docker,
-  with a bridge on the local network, not a physical production setup.
-- **The import steps** in `README.md` against a real downloaded `.tgz`, and the
-  exact wording of Companion 5's import-module-package screen.
-- **The released package.** `release.yaml` builds and attaches the package when a
-  GitHub release is published; it has not run yet because there is no release.
+- **Pressing the module's buttons in Companion.** On 2026-12-11 the 0.2.0 package,
+  downloaded from the release, imported on Companion 5.0.2 (Docker) through the
+  **Import module package** button, a connection went green, and the variables
+  showed live state from the real bridge. Every bridge command (play, pause,
+  toggle, seek, next, previous, volume, mute, unmute, a bad command and a bad
+  argument) was checked over HTTP from inside the container. Actions and
+  feedbacks pressed from Companion buttons were not run. From Docker the bridge
+  needs `hosts = ['host.docker.internal']`, and the connection's address is that
+  name.
+- **A physical network.** Companion and the bridge on different computers.
+- **The released package.** `release.yaml` ran on the `v0.2.0` release on
+  2026-12-11 and attached `apple-music-0.2.0.tgz`, and that file was the one
+  imported above.
 
 ## Open items, none started
 
-- Cut the 0.2.0 release (the bridge first), then test the install steps from the
-  real downloads.
 - Bump `typescript-eslint` and `vite` once the age gate allows.
-- A later phase on the bridge side: self-update. The module needs nothing for it.
+- A later phase: Companion asking a bridge to update remotely. The bridge already
+  updates itself from its own menu (0.2.1 did so for real); the module needs
+  nothing for that.
