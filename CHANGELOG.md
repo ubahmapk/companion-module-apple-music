@@ -17,8 +17,9 @@ for example:
 
 ## [Unreleased]
 
-Nothing has been released yet. The first release will be 0.2.0 and will contain
-the following. It talks to
+## [0.2.0] - 2026-12-10
+
+The first release. It talks to
 [apple-music-bridge](https://github.com/ubahmapk/apple-music-bridge) on each Mac;
 Mute and Clear need a bridge that lists those features (0.2.0 or newer).
 
@@ -55,4 +56,5 @@ Mute and Clear need a bridge that lists those features (0.2.0 or newer).
   words. A slow action shows the button as blue "Working…", and pressing the same
   action again while it runs is ignored.
 
-[Unreleased]: https://github.com/ubahmapk/companion-module-apple-music/commits/main
+[Unreleased]: https://github.com/ubahmapk/companion-module-apple-music/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/ubahmapk/companion-module-apple-music/releases/tag/v0.2.0
