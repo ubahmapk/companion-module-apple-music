@@ -19,6 +19,8 @@ for example:
 
 ### Changed
 
+- **Next track** plays the song it moves to, also when Music is paused. This
+  needs a newer bridge; an older one leaves Music paused.
 - The README names the **Import module package** button and says what has been
   tried so far.
 

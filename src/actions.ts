@@ -95,7 +95,7 @@ export function UpdateActions(self: ModuleInstance): void {
 		},
 		next: {
 			name: 'Next track',
-			description: 'Skips to the next song in the playlist that is playing.',
+			description: 'Moves to the next song and plays it, also when Music is paused.',
 			options: [],
 			callback: async () => self.sendSimple('next'),
 		},
