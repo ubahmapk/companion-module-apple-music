@@ -169,7 +169,7 @@ export function UpdatePresets(self: ModuleInstance): void {
 			{
 				feedbackId: 'bridge_update_armed',
 				options: {},
-				style: { bgcolor: RED, color: WHITE, text: 'Mac may need\\na visit.\\nPress again', size: 'auto' },
+				style: { bgcolor: RED, color: WHITE, text: 'May need\\na visit!\\nPress\\nagain', size: 'auto' },
 			},
 			{ feedbackId: 'bridge_updating', options: {}, style: { bgcolor: BLUE, color: WHITE, text: 'Updating…' } },
 			working('update_bridge'),
