@@ -28,6 +28,12 @@ describe('describeFailure', () => {
 		expect(describeFailure('play', 'not_confirmed', 'x', null).short).toBe('No\neffect')
 	})
 
+	it('says there may be no song before when Previous starts no other song', () => {
+		const words = describeFailure('previous', 'not_confirmed', 'x', null)
+		expect(words.short).toBe('No\neffect')
+		expect(words.long).toContain('no song before')
+	})
+
 	it('says nothing is loaded for Next and Previous on a Music with no track', () => {
 		for (const action of ['next', 'previous']) {
 			const w = describeFailure(action, 'not_confirmed', 'x', stopped)

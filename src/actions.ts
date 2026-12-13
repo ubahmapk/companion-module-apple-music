@@ -101,7 +101,7 @@ export function UpdateActions(self: ModuleInstance): void {
 		},
 		previous: {
 			name: 'Previous track',
-			description: 'Goes to the previous song in the playlist that is playing.',
+			description: 'Plays the song before from its beginning, also when Music is paused.',
 			options: [],
 			callback: async () => self.sendSimple('previous'),
 		},

@@ -19,6 +19,10 @@ for example:
 
 ### Changed
 
+- **Previous track** plays the song before from its beginning, also when Music
+  is paused. This needs a newer bridge.
+- **Next track** and **Previous track** no longer start music after **Clear**,
+  with a newer bridge.
 - **Next track** plays the song it moves to, also when Music is paused. This
   needs a newer bridge; an older one leaves Music paused.
 - The README names the **Import module package** button and says what has been
