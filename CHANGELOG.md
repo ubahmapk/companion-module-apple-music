@@ -17,6 +17,10 @@ for example:
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-13
+
+The new actions need apple-music-bridge 0.3.0 on the Mac.
+
 ### Added
 
 - Actions, feedbacks, variables and preset buttons for shuffle and repeat. They
@@ -75,5 +79,6 @@ Mute and Clear need a bridge that lists those features (0.2.0 or newer).
   words. A slow action shows the button as blue "Working…", and pressing the same
   action again while it runs is ignored.
 
-[Unreleased]: https://github.com/ubahmapk/companion-module-apple-music/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/ubahmapk/companion-module-apple-music/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/ubahmapk/companion-module-apple-music/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/ubahmapk/companion-module-apple-music/releases/tag/v0.2.0
