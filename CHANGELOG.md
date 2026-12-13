@@ -17,6 +17,11 @@ for example:
 
 ## [Unreleased]
 
+### Fixed
+
+- The warning on the armed **Install the newest bridge** button now fits on the
+  key without breaking words.
+
 ## [0.3.0] - 2026-12-13
 
 The new actions need apple-music-bridge 0.3.0 on the Mac.
