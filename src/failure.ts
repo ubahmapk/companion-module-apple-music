@@ -54,6 +54,12 @@ export function describeFailure(
 			}
 		}
 	}
+	if (code === 'not_confirmed' && action === 'previous') {
+		return {
+			short: 'No\neffect',
+			long: 'No other song started. There may be no song before this one; check Music on that Mac.',
+		}
+	}
 	switch (code) {
 		case 'not_confirmed':
 			return {
