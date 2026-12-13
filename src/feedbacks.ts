@@ -20,6 +20,8 @@ export type FeedbacksSchema = {
 	repeat_is: { type: 'boolean'; options: { mode: string } }
 	default_playlist_playing: { type: 'boolean'; options: Record<string, never> }
 	bridge_update_available: { type: 'boolean'; options: Record<string, never> }
+	bridge_update_armed: { type: 'boolean'; options: Record<string, never> }
+	bridge_updating: { type: 'boolean'; options: Record<string, never> }
 }
 
 const same = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase()
@@ -272,6 +274,23 @@ export function UpdateFeedbacks(self: ModuleInstance): void {
 			defaultStyle: { bgcolor: 0xcc6600, color: 0xffffff },
 			options: [],
 			callback: () => self.bridgeUpdateAvailable(),
+		},
+		bridge_update_armed: {
+			name: 'Bridge update is waiting for a second press',
+			description:
+				'True for 10 seconds after the first press of "Install the newest bridge". A second press installs it, so warn the person here: the Mac may need someone at it afterwards.',
+			type: 'boolean',
+			defaultStyle: { bgcolor: 0xcc0000, color: 0xffffff },
+			options: [],
+			callback: () => self.updateArmed,
+		},
+		bridge_updating: {
+			name: 'The bridge is updating',
+			description: 'True from the moment the bridge agrees to update until it is back with the new version.',
+			type: 'boolean',
+			defaultStyle: { bgcolor: 0x0044aa, color: 0xffffff },
+			options: [],
+			callback: () => self.updating,
 		},
 	}
 	self.setFeedbackDefinitions(defs)

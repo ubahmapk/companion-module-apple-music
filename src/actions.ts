@@ -3,6 +3,7 @@ import type ModuleInstance from './main.js'
 import { playlistChoices } from './state.js'
 import type { RepeatMode, ShuffleMode } from './protocol.js'
 import { REPEAT_CHOICES, SHUFFLE_MODE_CHOICES } from './choices.js'
+import { UNATTENDED_RISK } from './remote-update.js'
 
 type NoOptions = Record<string, never>
 
@@ -30,6 +31,7 @@ export type ActionsSchema = {
 	play_song: { options: { title: string; artist: string; id: string; once?: boolean } }
 	refresh_playlists: { options: NoOptions }
 	check_bridge_update: { options: NoOptions }
+	update_bridge: { options: NoOptions }
 }
 
 export function UpdateActions(self: ModuleInstance): void {
@@ -309,6 +311,20 @@ export function UpdateActions(self: ModuleInstance): void {
 				'Asks GitHub right away whether a newer apple-music-bridge has been released, and updates the bridge version variables and the "A newer bridge is available" feedback. This works even when the daily check is switched off in the settings.',
 			options: [],
 			callback: async () => self.checkBridgeUpdate(),
+		},
+		update_bridge: {
+			name: 'Install the newest bridge (press twice)',
+			description: `Press twice within 10 seconds to have the bridge install the newest release and restart. The Mac must have "Allow Companion to install updates" ticked in the bridge's menu. ${UNATTENDED_RISK}`,
+			options: [
+				{
+					id: 'risk',
+					type: 'static-text',
+					label: 'Before you use this',
+					tooltip: 'What can go wrong when nobody is at that Mac.',
+					value: UNATTENDED_RISK,
+				},
+			],
+			callback: async () => self.updateBridge(),
 		},
 	}
 	self.setActionDefinitions(defs)

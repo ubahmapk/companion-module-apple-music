@@ -30,6 +30,7 @@ export const FAILURE_ACTIONS: { id: string; label: string }[] = [
 	{ id: 'play_default_playlist', label: 'Play the default playlist' },
 	{ id: 'play_song', label: 'Play a song' },
 	{ id: 'refresh_playlists', label: 'Refresh playlists' },
+	{ id: 'update_bridge', label: 'Install the newest bridge' },
 ]
 
 const nothingLoaded = (s: PlayerState | null): boolean => s !== null && s.state === 'stopped' && !s.track
@@ -89,6 +90,21 @@ export function describeFailure(
 			return { short: 'Not\nlinked', long: 'Not connected to the bridge.' }
 		case 'bridge_too_old':
 			return { short: 'Update\nbridge', long: 'The bridge on that Mac is too old for this action. Update it.' }
+		case 'update_disabled':
+			return {
+				short: 'Updates\nnot allowed',
+				long: 'That Mac has not ticked "Allow Companion to install updates" in the bridge\'s menu.',
+			}
+		case 'update_unavailable':
+			return { short: 'Cannot\nupdate', long: message }
+		case 'update_busy':
+			return { short: 'Already\nupdating', long: message }
+		case 'update_pending':
+			return { short: 'Needs\na visit', long: message }
+		case 'up_to_date':
+			return { short: 'Up to\ndate', long: message }
+		case 'update_failed':
+			return { short: 'Update\nfailed', long: message }
 		case 'bad_args':
 			return { short: 'Check\nbutton', long: message }
 		default:

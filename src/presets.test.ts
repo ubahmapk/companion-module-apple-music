@@ -7,7 +7,7 @@ import type ModuleInstance from './main.js'
 type Feedback = { feedbackId: string; options: Record<string, unknown>; style: Record<string, unknown> }
 type Preset = {
 	name: string
-	style: { text: string }
+	style: { text: string; size?: number | 'auto' }
 	steps: { down: { actionId: string; options: Record<string, unknown> }[] }[]
 	feedbacks: Feedback[]
 }

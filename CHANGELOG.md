@@ -21,6 +21,9 @@ for example:
 
 - Actions, feedbacks, variables and preset buttons for shuffle and repeat. They
   need a newer bridge.
+- **Install the newest bridge (press twice)**, with a preset button, for Macs
+  that allow it. If nobody is at the Mac it may need a visit afterwards. It
+  needs a newer bridge.
 
 ### Changed
 

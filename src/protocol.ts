@@ -43,6 +43,15 @@ export interface CommandResult {
 	error_code?: string
 	message?: string
 	state?: PlayerState | null
+	/** The release an accepted `update` command is installing. */
+	version?: string
+}
+
+/** How an update asked for from Companion is going. */
+export interface UpdateStatus {
+	stage: 'installing' | 'restarting' | 'updated' | 'failed'
+	version: string
+	message?: string
 }
 
 export interface BridgeInfo {

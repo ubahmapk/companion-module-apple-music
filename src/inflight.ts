@@ -11,6 +11,7 @@ export const GUARDED_ACTIONS: ReadonlySet<string> = new Set([
 	'clear',
 	'mute',
 	'shuffle',
+	'update_bridge',
 ])
 
 /**

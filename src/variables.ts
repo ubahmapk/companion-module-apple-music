@@ -28,6 +28,7 @@ export type VariablesSchema = {
 	bridge_version: string
 	latest_bridge_version: string
 	bridge_update: string
+	update_status: string
 }
 
 export function UpdateVariableDefinitions(self: ModuleInstance): void {
@@ -56,6 +57,7 @@ export function UpdateVariableDefinitions(self: ModuleInstance): void {
 		bridge_version: { name: 'Version of the bridge on that Mac (blank until connected)' },
 		latest_bridge_version: { name: 'Newest bridge version released (blank until checked)' },
 		bridge_update: { name: 'Newer bridge available (yes, no, unknown)' },
+		update_status: { name: 'Bridge update asked for from Companion (blank if none)' },
 	})
 }
 
