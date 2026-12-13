@@ -23,6 +23,8 @@ export const FAILURE_ACTIONS: { id: string; label: string }[] = [
 	{ id: 'open', label: 'Open Music' },
 	{ id: 'volume', label: 'Volume' },
 	{ id: 'mute', label: 'Mute' },
+	{ id: 'shuffle', label: 'Shuffle' },
+	{ id: 'repeat', label: 'Repeat' },
 	{ id: 'seek', label: 'Seek' },
 	{ id: 'play_playlist', label: 'Play a playlist' },
 	{ id: 'play_default_playlist', label: 'Play the default playlist' },

@@ -74,3 +74,16 @@ describe('playerValues', () => {
 		})
 	})
 })
+
+describe('shuffle and repeat variables', () => {
+	const none = { duration: undefined, elapsed: undefined, remaining: undefined }
+	const base = { state: 'paused', volume: 30, position: 0, track: null, playlist: null } as const
+	it('show what the bridge reports', () => {
+		const v = playerValues({ ...base, shuffle: false, shuffle_mode: 'albums', repeat: 'one' }, none)
+		expect([v.shuffle, v.shuffle_mode, v.repeat]).toEqual(['off', 'albums', 'one'])
+	})
+	it('are unknown with an older bridge', () => {
+		const v = playerValues(base, none)
+		expect([v.shuffle, v.shuffle_mode, v.repeat]).toEqual(['unknown', 'unknown', 'unknown'])
+	})
+})

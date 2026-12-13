@@ -6,7 +6,7 @@ import { UpdateActions, type ActionsSchema } from './actions.js'
 import { UpdateFeedbacks, type FeedbacksSchema } from './feedbacks.js'
 import { UpdatePresets } from './presets.js'
 import { BridgeClient, type LinkProblem } from './client.js'
-import type { Health, PlayerState, PlaylistRef } from './protocol.js'
+import type { Health, PlayerState, PlaylistRef, RepeatMode, ShuffleMode } from './protocol.js'
 import { pickSong, project, resolvePlaylist, samePlaylists, type Timing } from './state.js'
 import { describeFailure, FAILURE_HOLD_MS, type FailureWording } from './failure.js'
 import { GUARDED_ACTIONS, InFlight } from './inflight.js'
@@ -406,6 +406,29 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 			if (!this.hasFeature('mute')) return fail('bridge_too_old', 'This bridge is too old to Mute; update it')
 			const on = want === 'toggle' ? !(this.playerState?.muted ?? this.playerState?.volume === 0) : want === 'mute'
 			return this.#command(on ? 'mute' : 'unmute')
+		})
+	}
+
+	async setShuffle(want: 'on' | 'off' | 'toggle'): Promise<void> {
+		return this.#perform('shuffle', async () => {
+			if (!this.hasFeature('shuffle')) return fail('bridge_too_old', 'This bridge is too old to set Shuffle; update it')
+			const now = this.playerState?.shuffle
+			if (want === 'toggle' && now === undefined) return fail('error', 'Shuffle is not known yet; try again')
+			return this.#command('shuffle', { on: want === 'toggle' ? !now : want === 'on' })
+		})
+	}
+
+	async setShuffleMode(mode: ShuffleMode): Promise<void> {
+		return this.#perform('shuffle', async () => {
+			if (!this.hasFeature('shuffle')) return fail('bridge_too_old', 'This bridge is too old to set Shuffle; update it')
+			return this.#command('shuffle_mode', { mode })
+		})
+	}
+
+	async setRepeat(mode: RepeatMode): Promise<void> {
+		return this.#perform('repeat', async () => {
+			if (!this.hasFeature('repeat')) return fail('bridge_too_old', 'This bridge is too old to set Repeat; update it')
+			return this.#command('repeat', { mode })
 		})
 	}
 

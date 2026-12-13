@@ -2,6 +2,7 @@ import type { CompanionFeedbackDefinitions } from '@companion-module/base'
 import type ModuleInstance from './main.js'
 import { FAILURE_ACTIONS } from './failure.js'
 import { playlistChoices } from './state.js'
+import { REPEAT_CHOICES, SHUFFLE_MODE_CHOICES } from './choices.js'
 
 export type FeedbacksSchema = {
 	player_state: { type: 'boolean'; options: { state: string } }
@@ -14,6 +15,9 @@ export type FeedbacksSchema = {
 	action_pending: { type: 'boolean'; options: { action: string } }
 	no_track: { type: 'boolean'; options: Record<string, never> }
 	muted: { type: 'boolean'; options: Record<string, never> }
+	shuffle_on: { type: 'boolean'; options: Record<string, never> }
+	shuffle_mode_is: { type: 'boolean'; options: { mode: string } }
+	repeat_is: { type: 'boolean'; options: { mode: string } }
 	default_playlist_playing: { type: 'boolean'; options: Record<string, never> }
 	bridge_update_available: { type: 'boolean'; options: Record<string, never> }
 }
@@ -155,6 +159,48 @@ export function UpdateFeedbacks(self: ModuleInstance): void {
 				if (!p || want === '') return false
 				return PERSISTENT_ID.test(want) ? p.id === want : p.name === want
 			},
+		},
+		shuffle_on: {
+			name: 'Shuffle is on',
+			description: 'True while shuffle is on in Music.',
+			type: 'boolean',
+			defaultStyle: green,
+			options: [],
+			callback: () => self.playerState?.shuffle === true,
+		},
+		shuffle_mode_is: {
+			name: 'Shuffle is by',
+			description: 'True while Music is set to shuffle the chosen thing, whether or not shuffle is on.',
+			type: 'boolean',
+			defaultStyle: green,
+			options: [
+				{
+					id: 'mode',
+					type: 'dropdown',
+					label: 'Shuffle by',
+					tooltip: 'Which setting makes the feedback true.',
+					default: 'songs',
+					choices: SHUFFLE_MODE_CHOICES,
+				},
+			],
+			callback: (f) => self.playerState?.shuffle_mode === f.options.mode,
+		},
+		repeat_is: {
+			name: 'Repeat is set to',
+			description: 'True while repeat is set as chosen.',
+			type: 'boolean',
+			defaultStyle: green,
+			options: [
+				{
+					id: 'mode',
+					type: 'dropdown',
+					label: 'Repeat',
+					tooltip: 'Which setting makes the feedback true.',
+					default: 'all',
+					choices: REPEAT_CHOICES,
+				},
+			],
+			callback: (f) => self.playerState?.repeat === f.options.mode,
 		},
 		muted: {
 			name: 'Muted (volume is 0)',

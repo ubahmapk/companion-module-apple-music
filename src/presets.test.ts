@@ -5,7 +5,12 @@ import { UpdatePresets } from './presets.js'
 import type ModuleInstance from './main.js'
 
 type Feedback = { feedbackId: string; options: Record<string, unknown>; style: Record<string, unknown> }
-type Preset = { name: string; style: { text: string }; feedbacks: Feedback[] }
+type Preset = {
+	name: string
+	style: { text: string }
+	steps: { down: { actionId: string; options: Record<string, unknown> }[] }[]
+	feedbacks: Feedback[]
+}
 
 function build(): Record<string, Preset> {
 	let built: Record<string, Preset> = {}
@@ -77,5 +82,30 @@ describe('presets', () => {
 		expect(m.steps[0].down[0].actionId).toBe('toggle_mute')
 		expect(m.feedbacks[0].feedbackId).toBe('muted')
 		expect(m.feedbacks.map((f) => f.feedbackId).slice(-2)).toEqual(['action_pending', 'action_failed'])
+	})
+
+	it('has shuffle and repeat buttons that turn green for the current setting and show failures', () => {
+		const expected: [string, string, Record<string, unknown>, string, string][] = [
+			['shuffle', 'shuffle', { want: 'toggle' }, 'shuffle_on', 'shuffle'],
+			['shuffle_songs', 'shuffle_mode', { mode: 'songs' }, 'shuffle_mode_is', 'shuffle'],
+			['shuffle_albums', 'shuffle_mode', { mode: 'albums' }, 'shuffle_mode_is', 'shuffle'],
+			['shuffle_groupings', 'shuffle_mode', { mode: 'groupings' }, 'shuffle_mode_is', 'shuffle'],
+			['repeat_off', 'repeat', { mode: 'off' }, 'repeat_is', 'repeat'],
+			['repeat_one', 'repeat', { mode: 'one' }, 'repeat_is', 'repeat'],
+			['repeat_all', 'repeat', { mode: 'all' }, 'repeat_is', 'repeat'],
+		]
+		for (const [id, actionId, options, feedbackId, label] of expected) {
+			const p = presets[id]
+			expect(p.steps[0].down[0].actionId, id).toBe(actionId)
+			expect(p.steps[0].down[0].options, id).toEqual(options)
+			expect(p.feedbacks[0].feedbackId, id).toBe(feedbackId)
+			if (options.mode !== undefined) expect(p.feedbacks[0].options.mode, id).toBe(options.mode)
+			const last = p.feedbacks.slice(-2)
+			expect(
+				last.map((f) => f.feedbackId),
+				id,
+			).toEqual(['action_pending', 'action_failed'])
+			expect(last[1].options.action, id).toBe(label)
+		}
 	})
 })

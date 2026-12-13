@@ -66,6 +66,9 @@ playlist". The timing is accurate to about a second or two.
 | Previous track               | Plays the song before from its beginning, also when Music is paused. An older bridge may only restart the current song. After Clear it starts nothing.                                                                                                                                      |
 | Open Music                   | Opens the Music app if it is closed.                                                                                                                                                                                                                                                        |
 | Clear                        | Stops and unloads the track, so nothing is loaded until you choose something. Needs a bridge that lists the `clear` feature.                                                                                                                                                                |
+| Shuffle                      | Turns shuffle on or off, or switches it. A setting of all of Music. Needs a bridge that lists the `shuffle` feature.                                                                                                                                                                        |
+| Shuffle by                   | Shuffle songs, albums or groupings. Does not turn shuffle on.                                                                                                                                                                                                                               |
+| Repeat                       | Repeat off, one song or all. A setting of all of Music. Needs a bridge that lists the `repeat` feature.                                                                                                                                                                                     |
 | Set volume                   | Sets Music's own volume (0 to 100), not the Mac's system volume.                                                                                                                                                                                                                            |
 | Volume up                    | Raises the volume by a step.                                                                                                                                                                                                                                                                |
 | Volume down                  | Lowers the volume by a step.                                                                                                                                                                                                                                                                |
@@ -110,6 +113,9 @@ cannot skip two songs.
 | Time left is under (seconds)              | Fewer than that many seconds are left in the song.                                                                  |
 | Time played is at least (seconds)         | The song has played for at least that many seconds.                                                                 |
 | The default playlist is playing           | The connection's default playlist is playing.                                                                       |
+| Shuffle is on                             | Shuffle is on in Music.                                                                                             |
+| Shuffle is by                             | Music is set to shuffle songs, albums or groupings, as chosen.                                                      |
+| Repeat is set to                          | Repeat is off, one or all, as chosen.                                                                               |
 | Muted                                     | The volume is 0.                                                                                                    |
 | Remote control is switched off on the Mac | The bridge is refusing commands.                                                                                    |
 | Nothing is loaded in Music                | No song is loaded, or the Mac cannot be reached. The presets use it to label buttons that would otherwise be blank. |
@@ -130,6 +136,9 @@ Use them in button text as `$(connection name:variable)`.
 | `playlist`                                                 | The playlist now playing                                            |
 | `volume`                                                   | Music's volume, 0 to 100                                            |
 | `muted`                                                    | yes, no or unknown                                                  |
+| `shuffle`                                                  | on, off or unknown                                                  |
+| `shuffle_mode`                                             | songs, albums, groupings or unknown                                 |
+| `repeat`                                                   | off, one, all or unknown                                            |
 | `default_playlist`                                         | This connection's default playlist, blank if none                   |
 | `duration`, `elapsed`, `remaining`                         | Song length, time played, time left, as m:ss                        |
 | `duration_seconds`, `elapsed_seconds`, `remaining_seconds` | The same in seconds                                                 |
@@ -163,9 +172,11 @@ Unticking **Check for a newer bridge** stops it.
 ### Presets
 
 Presets are in sections: **Transport** (play, pause, clear, next, previous,
-volume and mute), **Now playing** (now playing and time left), **Default
-playlist**, and **Playlists** (one button per playlist on the Mac, shown once the
-Mac has been reached).
+volume and mute), **Now playing** (now playing and time left), **Shuffle and
+repeat** (shuffle on or off, what to shuffle by, and each repeat setting; green
+while current), **Default playlist**, and
+**Playlists** (one button per playlist on the Mac, shown once the Mac has been
+reached).
 
 ### Troubleshooting
 

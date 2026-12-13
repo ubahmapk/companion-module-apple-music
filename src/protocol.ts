@@ -13,11 +13,18 @@ export interface PlaylistRef {
 	name: string
 }
 
+export type ShuffleMode = 'songs' | 'albums' | 'groupings'
+export type RepeatMode = 'off' | 'one' | 'all'
+
 export interface PlayerState {
 	state: 'playing' | 'paused' | 'stopped'
 	volume: number
 	/** True when the volume is 0. Bridges that predate mute leave it out. */
 	muted?: boolean
+	/** Settings of all of Music. Bridges that predate them leave them out. */
+	shuffle?: boolean
+	shuffle_mode?: ShuffleMode
+	repeat?: RepeatMode
 	position: number
 	track: Track | null
 	playlist: PlaylistRef | null
