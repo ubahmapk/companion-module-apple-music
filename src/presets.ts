@@ -159,6 +159,24 @@ export function UpdatePresets(self: ModuleInstance): void {
 		],
 	}
 
+	presets.update_bridge = {
+		type: 'simple',
+		name: 'Install the newest bridge (press twice)',
+		style: { text: 'Update\\nbridge', size: 14, color: WHITE, bgcolor: BLACK },
+		steps: [{ down: [{ actionId: 'update_bridge', options: {} }], up: [] }],
+		feedbacks: [
+			{ feedbackId: 'bridge_update_available', options: {}, style: { bgcolor: YELLOW, color: WHITE } },
+			{
+				feedbackId: 'bridge_update_armed',
+				options: {},
+				style: { bgcolor: RED, color: WHITE, text: 'Mac may need\\na visit.\\nPress again', size: 'auto' },
+			},
+			{ feedbackId: 'bridge_updating', options: {}, style: { bgcolor: BLUE, color: WHITE, text: 'Updating…' } },
+			working('update_bridge'),
+			failed('update_bridge'),
+		],
+	}
+
 	const playlistIds: string[] = []
 	for (const [i, c] of playlistChoices(self.playlists ?? []).entries()) {
 		if (c.label !== c.id) continue // ambiguous names cannot be played by name
@@ -208,6 +226,13 @@ export function UpdatePresets(self: ModuleInstance): void {
 			{ id: 'shuffle_buttons', name: 'Shuffle', type: 'simple', presets: shuffleIds },
 			{ id: 'repeat_buttons', name: 'Repeat', type: 'simple', presets: repeatIds },
 		],
+	})
+	structure.push({
+		id: 'bridge',
+		name: 'Bridge',
+		description:
+			'Installs the newest bridge on that Mac after two presses. If nobody is at the Mac, it may need a visit afterwards; see the help.',
+		definitions: [{ id: 'bridge_buttons', name: 'Bridge', type: 'simple', presets: ['update_bridge'] }],
 	})
 	structure.push({
 		id: 'default_playlist',

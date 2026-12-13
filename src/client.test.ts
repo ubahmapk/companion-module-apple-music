@@ -82,6 +82,7 @@ const noop = {
 	info: () => undefined,
 	health: () => undefined,
 	state: () => undefined,
+	update: () => undefined,
 	down: () => undefined,
 	log: () => undefined,
 }

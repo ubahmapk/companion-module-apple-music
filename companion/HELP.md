@@ -164,17 +164,38 @@ turns on. To see it, put that feedback on any button, or show
 in its text. To check at once after a release, press "Check for a newer bridge
 now".
 
-This only tells you. It does not install anything: to update a Mac, follow the
-update steps in the bridge's README. The only thing the module sends is the
+The check only tells you. The only thing the module sends is the
 request itself, to `api.github.com`; it carries no names, addresses or settings.
 Unticking **Check for a newer bridge** stops it.
+
+### Updating a bridge from Companion
+
+The action **Install the newest bridge (press twice)** asks the bridge on that
+Mac to install the newest release and restart. The first press only arms it, for
+10 seconds (feedback "Bridge update is waiting for a second press"); the second
+installs it. While it runs, the feedback "The bridge is updating" is on and
+`$(<connection name>:update_status)` (variable `update_status`) says what is
+happening. The Mac is up to
+date when its bridge comes back with the new version. Music keeps playing, and
+the Mac cannot be controlled for about half a minute. If another command is
+running when you ask, nothing is installed and the button shows "Busy, retry";
+press twice again.
+
+It works only on a Mac where **Allow Companion to install updates** is ticked in
+the bridge's menu, with remote control on. Each Mac needs one update by hand to
+reach a bridge that has this option.
+
+**Before you use it on a Mac nobody is at:** macOS could block the update or
+drop the permission to control Music, and the bridge cannot tell that the
+permission was lost. An update that stops half way needs someone at the Mac.
+Update one Mac first, check that it still plays, then do the rest.
 
 ### Presets
 
 Presets are in sections: **Transport** (play, pause, clear, next, previous,
 volume and mute), **Now playing** (now playing and time left), **Shuffle and
 repeat** (shuffle on or off, what to shuffle by, and each repeat setting; green
-while current), **Default playlist**, and
+while current), **Bridge** (install the newest bridge), **Default playlist**, and
 **Playlists** (one button per playlist on the Mac, shown once the Mac has been
 reached).
 
@@ -192,6 +213,11 @@ reached).
 | Button: "Not found"                                 | No playlist or song has that name. Check the spelling, or refresh the playlist list.                                                                                                                                |
 | Button: "No default"                                | Set the connection's Default playlist.                                                                                                                                                                              |
 | Button: "Update bridge"                             | The bridge is older than this action needs. Update it.                                                                                                                                                              |
+| Button: "Updates not allowed"                       | Tick **Allow Companion to install updates** in the bridge's menu on that Mac.                                                                                                                                       |
+| Button: "Needs a visit"                             | An earlier update did not finish. On that Mac, choose the menu line that removes the kept version.                                                                                                                  |
+| Button: "Update failed"                             | The variable `last_error` says why. If it names a `.apple-music-bridge-update` folder, someone has to go to that Mac.                                                                                               |
+| Button: "Cannot update"                             | That bridge cannot install this release. `last_error` says why.                                                                                                                                                     |
+| Button: "Already updating" or "Up to date"          | Nothing to do.                                                                                                                                                                                                      |
 | Button: "Not linked"                                | Companion is not connected to the bridge.                                                                                                                                                                           |
 | Button: "No answer" or "Busy, retry"                | The Mac was slow. Press again.                                                                                                                                                                                      |
 | Button: "Control is off"                            | Remote control is switched off on the bridge.                                                                                                                                                                       |

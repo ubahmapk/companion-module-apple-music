@@ -8,6 +8,7 @@ import {
 	type ReadReply,
 	type SearchHit,
 	type SseEvent,
+	type UpdateStatus,
 } from './protocol.js'
 
 /** Why the bridge cannot be used right now. */
@@ -42,6 +43,7 @@ export interface ClientEvents {
 	info(info: BridgeInfo): void
 	health(health: Health): void
 	state(state: PlayerState | null): void
+	update(status: UpdateStatus): void
 	down(problem: LinkProblem): void
 	log(level: 'debug' | 'info' | 'warn' | 'error', message: string): void
 }
@@ -209,6 +211,7 @@ export class BridgeClient {
 		try {
 			if (event.name === 'health') this.#cb.health(JSON.parse(event.data) as Health)
 			else if (event.name === 'state') this.#cb.state(JSON.parse(event.data) as PlayerState | null)
+			else if (event.name === 'update') this.#cb.update(JSON.parse(event.data) as UpdateStatus)
 		} catch (e) {
 			this.#cb.log('warn', `Ignored an unreadable ${event.name} event: ${describe(e)}`)
 		}

@@ -11,6 +11,7 @@ import { pickSong, project, resolvePlaylist, samePlaylists, type Timing } from '
 import { describeFailure, FAILURE_HOLD_MS, type FailureWording } from './failure.js'
 import { GUARDED_ACTIONS, InFlight } from './inflight.js'
 import { fetchLatestRelease, isNewer, type Release } from './update.js'
+import { RemoteUpdate } from './remote-update.js'
 
 export type ModuleSchema = {
 	config: ModuleConfig
@@ -60,6 +61,14 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		this.checkFeedbacks('action_pending')
 	})
 	#failureTimer: ReturnType<typeof setTimeout> | undefined
+	#remoteUpdate = new RemoteUpdate({
+		changed: () => {
+			this.#publish('event')
+		},
+		failed: (message) => {
+			this.#record('update_bridge', fail('update_failed', message))
+		},
+	})
 	#bridgeVersion: string | undefined
 	#latest: Release | undefined
 	#lastUpdateCheck = 0
@@ -88,6 +97,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		this.#updateLife.abort()
 		clearTimeout(this.#failureTimer)
 		this.#inflight.stop()
+		this.#remoteUpdate.reset()
 		this.#life.abort()
 		this.#loadGeneration++
 		this.#client?.stop()
@@ -109,6 +119,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 			return
 		}
 		this.playlists = undefined
+		this.#remoteUpdate.reset()
 		this.UpdateAll()
 		this.#connect()
 	}
@@ -170,6 +181,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 				info: (info) => {
 					this.log('info', `Connected to apple-music-bridge ${info.version}`)
 					this.#bridgeVersion = info.version
+					this.#remoteUpdate.connected(info.version)
 					this.#publish('event')
 					void this.#checkForUpdate(false)
 					UpdateActions(this) // the options depend on what this bridge can do
@@ -184,6 +196,9 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 				},
 				state: (s) => {
 					this.#applyState(s)
+				},
+				update: (u) => {
+					this.#remoteUpdate.event(u)
 				},
 				down: (p) => {
 					this.#linkDown(p)
@@ -251,6 +266,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 			control: this.#health ? (this.#health.control ? 'on' : 'off') : 'unknown',
 			default_playlist: this.defaultPlaylist(),
 			...updateValues(this.#bridgeVersion, this.#latest?.version),
+			update_status: this.#remoteUpdate.text,
 		}
 		const changed: Partial<VariablesSchema> = {}
 		let timeChanged = false
@@ -535,6 +551,31 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 	}
 
 	// ---- bridge updates ----
+
+	get updateArmed(): boolean {
+		return this.#remoteUpdate.armed
+	}
+
+	get updating(): boolean {
+		return this.#remoteUpdate.updating
+	}
+
+	/** The "Install the newest bridge" button. The first press only arms it. */
+	async updateBridge(): Promise<void> {
+		const press = this.#remoteUpdate.press()
+		if (press !== 'send') return
+		return this.#perform('update_bridge', async () => {
+			const client = this.#client
+			if (!client) return fail('unreachable', 'Not connected to the bridge')
+			if (!this.hasFeature('remote_update')) {
+				return fail('bridge_too_old', 'This bridge is too old to be updated from Companion; update it by hand once')
+			}
+			const r = await client.command('update')
+			if (!r.ok) return fail(r.error_code ?? 'error', r.message ?? r.error_code ?? 'unknown error')
+			this.#remoteUpdate.accepted(r.version ?? '')
+			return { ok: true }
+		})
+	}
 
 	#checkingEnabled(): boolean {
 		return this.config?.check_updates !== false
