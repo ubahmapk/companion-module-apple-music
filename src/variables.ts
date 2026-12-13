@@ -11,6 +11,9 @@ export type VariablesSchema = {
 	playlist: string
 	volume: number
 	muted: string
+	shuffle: string
+	shuffle_mode: string
+	repeat: string
 	duration: string
 	duration_seconds: number
 	elapsed: string
@@ -36,6 +39,9 @@ export function UpdateVariableDefinitions(self: ModuleInstance): void {
 		playlist: { name: 'Playlist' },
 		volume: { name: 'Volume (0 to 100)' },
 		muted: { name: 'Muted (yes, no, unknown)' },
+		shuffle: { name: 'Shuffle (on, off, unknown)' },
+		shuffle_mode: { name: 'Shuffle by (songs, albums, groupings, unknown)' },
+		repeat: { name: 'Repeat (off, one, all, unknown)' },
 		duration: { name: 'Track length (m:ss)' },
 		duration_seconds: { name: 'Track length in seconds' },
 		elapsed: { name: 'Time played (m:ss)' },
@@ -78,6 +84,9 @@ export function playerValues(
 	| 'playlist'
 	| 'volume'
 	| 'muted'
+	| 'shuffle'
+	| 'shuffle_mode'
+	| 'repeat'
 	| 'duration'
 	| 'duration_seconds'
 	| 'elapsed'
@@ -93,6 +102,9 @@ export function playerValues(
 		playlist: s?.playlist?.name ?? '',
 		volume: s?.volume ?? 0,
 		muted: s ? ((s.muted ?? s.volume === 0) ? 'yes' : 'no') : 'unknown',
+		shuffle: s?.shuffle === undefined ? 'unknown' : s.shuffle ? 'on' : 'off',
+		shuffle_mode: s?.shuffle_mode ?? 'unknown',
+		repeat: s?.repeat ?? 'unknown',
 		duration: clock(t.duration),
 		duration_seconds: t.duration === undefined ? 0 : Math.round(t.duration),
 		elapsed: clock(t.elapsed),

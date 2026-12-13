@@ -1,6 +1,8 @@
 import type { CompanionActionDefinitions } from '@companion-module/base'
 import type ModuleInstance from './main.js'
 import { playlistChoices } from './state.js'
+import type { RepeatMode, ShuffleMode } from './protocol.js'
+import { REPEAT_CHOICES, SHUFFLE_MODE_CHOICES } from './choices.js'
 
 type NoOptions = Record<string, never>
 
@@ -15,6 +17,9 @@ export type ActionsSchema = {
 	mute: { options: NoOptions }
 	unmute: { options: NoOptions }
 	toggle_mute: { options: NoOptions }
+	shuffle: { options: { want: 'on' | 'off' | 'toggle' } }
+	shuffle_mode: { options: { mode: ShuffleMode } }
+	repeat: { options: { mode: RepeatMode } }
 	volume_set: { options: { level: number } }
 	volume_up: { options: { step: number } }
 	volume_down: { options: { step: number } }
@@ -130,6 +135,55 @@ export function UpdateActions(self: ModuleInstance): void {
 			description: 'Mutes if Music is audible and unmutes if it is at volume 0. Good for a single button.',
 			options: [],
 			callback: async () => self.setMute('toggle'),
+		},
+		shuffle: {
+			name: 'Shuffle',
+			description: 'Turns shuffle on or off, or switches it. It applies to all of Music, not to one playlist.',
+			options: [
+				{
+					id: 'want',
+					type: 'dropdown',
+					label: 'Shuffle',
+					tooltip: 'On, off, or the opposite of what it is now.',
+					default: 'toggle',
+					choices: [
+						{ id: 'toggle', label: 'On or off (toggle)' },
+						{ id: 'on', label: 'On' },
+						{ id: 'off', label: 'Off' },
+					],
+				},
+			],
+			callback: async (e) => self.setShuffle(e.options.want),
+		},
+		shuffle_mode: {
+			name: 'Shuffle by',
+			description: 'Chooses what Music shuffles: songs, albums or groupings. It does not turn shuffle on.',
+			options: [
+				{
+					id: 'mode',
+					type: 'dropdown',
+					label: 'Shuffle by',
+					tooltip: 'What is put in a random order.',
+					default: 'songs',
+					choices: SHUFFLE_MODE_CHOICES,
+				},
+			],
+			callback: async (e) => self.setShuffleMode(e.options.mode),
+		},
+		repeat: {
+			name: 'Repeat',
+			description: 'Sets repeat to off, one song or all. It applies to all of Music, not to one playlist.',
+			options: [
+				{
+					id: 'mode',
+					type: 'dropdown',
+					label: 'Repeat',
+					tooltip: 'Off, the current song, or everything being played.',
+					default: 'off',
+					choices: REPEAT_CHOICES,
+				},
+			],
+			callback: async (e) => self.setRepeat(e.options.mode),
 		},
 		volume_set: {
 			name: 'Set volume',

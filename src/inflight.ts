@@ -10,6 +10,7 @@ export const GUARDED_ACTIONS: ReadonlySet<string> = new Set([
 	'previous',
 	'clear',
 	'mute',
+	'shuffle',
 ])
 
 /**

@@ -2,6 +2,7 @@ import type { CompanionPresetDefinitions, CompanionPresetSection } from '@compan
 import type ModuleInstance from './main.js'
 import type { ModuleSchema } from './main.js'
 import { playlistChoices } from './state.js'
+import { REPEAT_CHOICES, SHUFFLE_MODE_CHOICES } from './choices.js'
 
 const WHITE = 0xffffff
 const BLACK = 0x000000
@@ -85,6 +86,50 @@ export function UpdatePresets(self: ModuleInstance): void {
 			failed('mute'),
 		],
 	}
+	const shuffleIds = ['shuffle']
+	presets.shuffle = {
+		type: 'simple',
+		name: 'Shuffle on or off',
+		style: { text: 'Shuffle', size: 14, color: WHITE, bgcolor: BLACK },
+		steps: [{ down: [{ actionId: 'shuffle', options: { want: 'toggle' } }], up: [] }],
+		feedbacks: [
+			{ feedbackId: 'shuffle_on', options: {}, style: { bgcolor: GREEN, color: WHITE } },
+			working('shuffle'),
+			failed('shuffle'),
+		],
+	}
+	for (const { id: mode, label } of SHUFFLE_MODE_CHOICES) {
+		const id = `shuffle_${mode}`
+		shuffleIds.push(id)
+		presets[id] = {
+			type: 'simple',
+			name: `Shuffle by ${mode}`,
+			style: { text: `Shuffle\\n${label}`, size: 'auto', color: WHITE, bgcolor: BLACK },
+			steps: [{ down: [{ actionId: 'shuffle_mode', options: { mode } }], up: [] }],
+			feedbacks: [
+				{ feedbackId: 'shuffle_mode_is', options: { mode }, style: { bgcolor: GREEN, color: WHITE } },
+				working('shuffle'),
+				failed('shuffle'),
+			],
+		}
+	}
+	const repeatIds: string[] = []
+	for (const { id: mode, label } of REPEAT_CHOICES) {
+		const id = `repeat_${mode}`
+		repeatIds.push(id)
+		presets[id] = {
+			type: 'simple',
+			name: `Repeat: ${label}`,
+			style: { text: `Repeat\\n${label}`, size: 'auto', color: WHITE, bgcolor: BLACK },
+			steps: [{ down: [{ actionId: 'repeat', options: { mode } }], up: [] }],
+			feedbacks: [
+				{ feedbackId: 'repeat_is', options: { mode }, style: { bgcolor: GREEN, color: WHITE } },
+				working('repeat'),
+				failed('repeat'),
+			],
+		}
+	}
+
 	presets.play_default_playlist = {
 		type: 'simple',
 		name: 'Play the default playlist',
@@ -154,6 +199,16 @@ export function UpdatePresets(self: ModuleInstance): void {
 			],
 		},
 	]
+	structure.push({
+		id: 'shuffle_repeat',
+		name: 'Shuffle and repeat',
+		description:
+			'Settings of all of Music, not of one playlist. A button is green while its setting is the current one.',
+		definitions: [
+			{ id: 'shuffle_buttons', name: 'Shuffle', type: 'simple', presets: shuffleIds },
+			{ id: 'repeat_buttons', name: 'Repeat', type: 'simple', presets: repeatIds },
+		],
+	})
 	structure.push({
 		id: 'default_playlist',
 		name: 'Default playlist',

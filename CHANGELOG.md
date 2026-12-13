@@ -17,6 +17,11 @@ for example:
 
 ## [Unreleased]
 
+### Added
+
+- Actions, feedbacks, variables and preset buttons for shuffle and repeat. They
+  need a newer bridge.
+
 ### Changed
 
 - **Previous track** plays the song before from its beginning, also when Music
