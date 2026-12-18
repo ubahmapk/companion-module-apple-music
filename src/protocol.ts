@@ -45,6 +45,9 @@ export interface CommandResult {
 	state?: PlayerState | null
 	/** The release an accepted `update` command is installing. */
 	version?: string
+	/** On a `queued` answer: the command's place among those waiting, and how many are waiting. */
+	position?: number
+	waiting?: number
 }
 
 /** How an update asked for from Companion is going. */

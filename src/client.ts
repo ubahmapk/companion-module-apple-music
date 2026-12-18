@@ -36,6 +36,8 @@ export interface ClientOptions {
 	requestTimeoutMs?: number
 	/** The bridge's own worst case for a command is about 38 s. */
 	commandTimeoutMs?: number
+	/** How long to wait for the result of a command the bridge queued: its 60 s expiry plus the longest run. */
+	queuedTimeoutMs?: number
 }
 
 export interface ClientEvents {
@@ -44,6 +46,8 @@ export interface ClientEvents {
 	health(health: Health): void
 	state(state: PlayerState | null): void
 	update(status: UpdateStatus): void
+	/** How many commands are waiting in the bridge's queue. */
+	queue(waiting: number): void
 	down(problem: LinkProblem): void
 	log(level: 'debug' | 'info' | 'warn' | 'error', message: string): void
 }
@@ -76,6 +80,8 @@ export class BridgeClient {
 	readonly #abort = new AbortController()
 	#stopped = false
 	#seq = 0
+	/** Commands the bridge queued, by id, waiting for their command_result event. */
+	readonly #waiting = new Map<string, (r: CommandResult) => void>()
 	features: string[] = []
 
 	constructor(opts: ClientOptions, cb: ClientEvents) {
@@ -84,6 +90,7 @@ export class BridgeClient {
 			backoffMs: [1000, 2000, 5000, 10000],
 			requestTimeoutMs: 5000,
 			commandTimeoutMs: 40000,
+			queuedTimeoutMs: 90000,
 			...opts,
 		}
 		this.#cb = cb
@@ -104,6 +111,13 @@ export class BridgeClient {
 	stop(): void {
 		this.#stopped = true
 		this.#abort.abort()
+		this.#failWaiting('unreachable', 'Disconnected from the bridge while the command was waiting')
+	}
+
+	/** Ends every wait for a queued command's result: the stream that would carry it is gone. */
+	#failWaiting(code: string, message: string): void {
+		for (const [id, resolve] of [...this.#waiting]) resolve({ id, ok: false, error_code: code, message })
+		this.#waiting.clear()
 	}
 
 	async #loop(): Promise<void> {
@@ -123,7 +137,9 @@ export class BridgeClient {
 				this.#cb.info(info)
 
 				const started = Date.now()
-				const gotData = await this.#stream()
+				const gotData = await this.#stream().finally(() => {
+					this.#failWaiting('unreachable', 'Lost the connection to the bridge while the command was waiting')
+				})
 				if (gotData) attempt = 0
 				quickEnds = Date.now() - started < 5000 ? quickEnds + 1 : 0
 				this.#cb.down(
@@ -212,6 +228,11 @@ export class BridgeClient {
 			if (event.name === 'health') this.#cb.health(JSON.parse(event.data) as Health)
 			else if (event.name === 'state') this.#cb.state(JSON.parse(event.data) as PlayerState | null)
 			else if (event.name === 'update') this.#cb.update(JSON.parse(event.data) as UpdateStatus)
+			else if (event.name === 'queue') this.#cb.queue((JSON.parse(event.data) as { waiting: number }).waiting)
+			else if (event.name === 'command_result') {
+				const r = JSON.parse(event.data) as CommandResult
+				if (r.id !== undefined) this.#waiting.get(r.id)?.(r)
+			}
 		} catch (e) {
 			this.#cb.log('warn', `Ignored an unreadable ${event.name} event: ${describe(e)}`)
 		}
@@ -249,23 +270,57 @@ export class BridgeClient {
 		return this.#read<SearchHit[]>(`/v1/search?q=${encodeURIComponent(query)}`)
 	}
 
-	/** Sends a command. Never throws: a failure is returned with its error_code. */
-	async command(name: string, args: Record<string, unknown> = {}): Promise<CommandResult> {
+	/**
+	 * Sends a command and returns its result. Never throws: a failure is returned with its error_code.
+	 * If the bridge queues the command, this waits for the result event, up to `queuedTimeoutMs`.
+	 * `urgent` asks the bridge to run it ahead of those waiting and to cancel the command now running.
+	 */
+	async command(
+		name: string,
+		args: Record<string, unknown> = {},
+		opts: { urgent?: boolean } = {},
+	): Promise<CommandResult> {
 		const id = String(++this.#seq)
+		// Registered before sending, so a result that beats the reply is not missed.
+		const result = new Promise<CommandResult>((resolve) => this.#waiting.set(id, resolve))
 		const timeout = AbortSignal.timeout(this.#opts.commandTimeoutMs)
 		try {
 			const res = await fetch(`${this.#base}/v1/command`, {
 				method: 'POST',
 				headers: { ...HEADERS, 'Content-Type': 'application/json' },
-				body: JSON.stringify({ id, name, args }),
+				body: JSON.stringify({ id, name, args, ...(opts.urgent ? { urgent: true } : {}) }),
 				signal: AbortSignal.any([this.#abort.signal, timeout]),
 			})
 			const body = (await res.json().catch(() => null)) as CommandResult | null
+			if (body?.error_code === 'queued') return await this.#queued(id, result)
+			this.#waiting.delete(id)
 			if (body && typeof body.ok === 'boolean') return body
 			return { id, ok: false, error_code: 'bad_reply', message: `The bridge answered HTTP ${String(res.status)}` }
 		} catch (e) {
+			this.#waiting.delete(id)
 			if (timeout.aborted) return { id, ok: false, error_code: 'timeout', message: 'The bridge did not answer in time' }
 			return { id, ok: false, error_code: 'unreachable', message: describe(e) }
+		}
+	}
+
+	/** Waits for the result of a command the bridge queued. */
+	async #queued(id: string, result: Promise<CommandResult>): Promise<CommandResult> {
+		let timer: ReturnType<typeof setTimeout> | undefined
+		const late = new Promise<CommandResult>((resolve) => {
+			timer = setTimeout(() => {
+				resolve({
+					id,
+					ok: false,
+					error_code: 'timeout',
+					message: 'The bridge did not report the result in time; the command may still run',
+				})
+			}, this.#opts.queuedTimeoutMs)
+		})
+		try {
+			return await Promise.race([result, late])
+		} finally {
+			clearTimeout(timer)
+			this.#waiting.delete(id)
 		}
 	}
 }

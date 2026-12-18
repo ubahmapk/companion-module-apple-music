@@ -17,6 +17,19 @@ for example:
 
 ## [Unreleased]
 
+Needs the apple-music-bridge version that lists the `queue` feature. Update the
+bridge first.
+
+### Added
+
+- Commands pressed in quick succession now wait their turn in the bridge instead
+  of failing "Busy". The button shows "Working…" until its command has run.
+  Up to 5 can wait, and one that waits more than a minute is dropped.
+- An **Urgent** checkbox on every action that sends a command to Music: it runs
+  ahead of the waiting commands and cancels the one now running.
+- A **Clear the queue** action and a `queue_waiting` variable.
+- New failure messages: "Queue full", "Already waiting" and "Waited too long".
+
 ## [0.3.1] - 2026-12-13
 
 ### Fixed

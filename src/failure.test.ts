@@ -108,3 +108,15 @@ describe('failure feedback choices', () => {
 		expect(FAILURE_HOLD_MS).toBeLessThanOrEqual(5000)
 	})
 })
+
+describe('describeFailure for the queue', () => {
+	it.each([
+		['queue_full', 'Queue\nfull'],
+		['duplicate', 'Already\nwaiting'],
+		['expired', 'Waited\ntoo long'],
+	])('%s fits on a button', (code, short) => {
+		const w = describeFailure('volume', code, 'x', null)
+		expect(w.short).toBe(short)
+		expect(w.long).not.toBe('x')
+	})
+})

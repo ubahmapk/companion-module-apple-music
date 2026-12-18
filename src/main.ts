@@ -12,6 +12,7 @@ import { describeFailure, FAILURE_HOLD_MS, type FailureWording } from './failure
 import { GUARDED_ACTIONS, InFlight } from './inflight.js'
 import { fetchLatestRelease, isNewer, type Release } from './update.js'
 import { RemoteUpdate } from './remote-update.js'
+import { isUrgent } from './urgent.js'
 
 export type ModuleSchema = {
 	config: ModuleConfig
@@ -136,7 +137,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		this.#published = {}
 		this.#failure = undefined
 		clearTimeout(this.#failureTimer)
-		this.setVariableValues({ control: 'unknown', last_result: '', last_error: '', failure_text: '' })
+		this.setVariableValues({ control: 'unknown', last_result: '', last_error: '', failure_text: '', queue_waiting: 0 })
 		this.#publish('event')
 	}
 
@@ -163,6 +164,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		this.#bridgeVersion = undefined
 		this.controlDisabled = false
 		this.#pendingVolume = undefined
+		this.setVariableValues({ queue_waiting: 0 })
 		this.#publish('event')
 
 		const host = (this.config.host ?? '').trim()
@@ -197,6 +199,9 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 				state: (s) => {
 					this.#applyState(s)
 				},
+				queue: (waiting) => {
+					this.setVariableValues({ queue_waiting: waiting })
+				},
 				update: (u) => {
 					this.#remoteUpdate.event(u)
 				},
@@ -213,6 +218,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 
 	#linkDown(p: LinkProblem): void {
 		this.#hadProblem = true
+		this.setVariableValues({ queue_waiting: 0 }) // a restarted bridge starts with an empty queue
 		this.#healthOk = false
 		this.#health = undefined
 		this.controlDisabled = false
@@ -406,10 +412,23 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 	async #command(name: string, args: Record<string, unknown> = {}): Promise<Outcome> {
 		const client = this.#client
 		if (!client) return fail('unreachable', 'Not connected to the bridge')
-		const r = await client.command(name, args)
+		const urgent = isUrgent()
+		if (urgent && !this.hasFeature('queue')) {
+			return fail('bridge_too_old', 'This bridge is too old for urgent commands; update it')
+		}
+		const r = await client.command(name, args, { urgent })
 		if (r.state) this.#applyState(r.state) // the reply carries the new state
 		if (r.ok) return { ok: true }
 		return fail(r.error_code ?? 'error', r.message ?? r.error_code ?? 'unknown error')
+	}
+
+	/** Drops the commands waiting in the bridge. The one running finishes. */
+	async clearQueue(): Promise<void> {
+		return this.#perform('queue_clear', async () => {
+			if (!this.hasFeature('queue'))
+				return fail('bridge_too_old', 'This bridge is too old to clear its queue; update it')
+			return this.#command('queue_clear')
+		})
 	}
 
 	async sendSimple(name: string): Promise<void> {
