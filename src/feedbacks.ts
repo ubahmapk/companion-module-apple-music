@@ -2,12 +2,12 @@ import type { CompanionFeedbackDefinitions } from '@companion-module/base'
 import type ModuleInstance from './main.js'
 import { FAILURE_ACTIONS } from './failure.js'
 import { playlistChoices } from './state.js'
-import { REPEAT_CHOICES, SHUFFLE_MODE_CHOICES } from './choices.js'
+import { REPEAT_CHOICES, SHUFFLE_MODE_CHOICES, songOption } from './choices.js'
 
 export type FeedbacksSchema = {
 	player_state: { type: 'boolean'; options: { state: string } }
 	playlist_is: { type: 'boolean'; options: { playlist: string } }
-	song_is: { type: 'boolean'; options: { title: string; artist: string; id: string } }
+	song_is: { type: 'boolean'; options: { song: string; title: string; artist: string; id: string } }
 	remaining_under: { type: 'boolean'; options: { seconds: number } }
 	elapsed_at_least: { type: 'boolean'; options: { seconds: number } }
 	control_disabled: { type: 'boolean'; options: Record<string, never> }
@@ -92,6 +92,7 @@ export function UpdateFeedbacks(self: ModuleInstance): void {
 			type: 'boolean',
 			defaultStyle: green,
 			options: [
+				songOption(self.songChoices, self.hasFeature('tracks')),
 				{
 					id: 'title',
 					type: 'textinput',
@@ -120,7 +121,9 @@ export function UpdateFeedbacks(self: ModuleInstance): void {
 			callback: (f) => {
 				const t = self.playerState?.track
 				if (!t) return false
-				if (f.options.id.trim() !== '') return t.id === f.options.id.trim()
+				// A button saved before the dropdown existed has no `song`.
+				const id = (f.options.song ?? '').trim() || f.options.id.trim()
+				if (id !== '') return t.id === id
 				if (f.options.title.trim() === '') return false
 				return same(t.name, f.options.title) && (f.options.artist.trim() === '' || same(t.artist, f.options.artist))
 			},

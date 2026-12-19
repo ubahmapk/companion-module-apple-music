@@ -55,11 +55,11 @@ describe('Crossfade action', () => {
 			default?: unknown
 			isVisibleExpression?: string
 		}[]
-		expect(opts.map((o) => o.id)).toEqual(['seconds', 'target', 'playlist', 'title', 'artist', 'id'])
+		expect(opts.map((o) => o.id)).toEqual(['seconds', 'target', 'playlist', 'song', 'title', 'artist', 'id'])
 		expect(opts[0]).toMatchObject({ min: 1, max: 30, default: 6 })
 		expect(opts[1].default).toBe('next')
 		expect(opts.find((o) => o.id === 'playlist')?.isVisibleExpression).toContain('playlist')
-		for (const id of ['title', 'artist', 'id']) {
+		for (const id of ['song', 'title', 'artist', 'id']) {
 			expect(opts.find((o) => o.id === id)?.isVisibleExpression, id).toContain('song')
 		}
 	})

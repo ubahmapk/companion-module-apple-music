@@ -6,8 +6,8 @@ import { UpdateActions, type ActionsSchema } from './actions.js'
 import { UpdateFeedbacks, type FeedbacksSchema } from './feedbacks.js'
 import { UpdatePresets } from './presets.js'
 import { BridgeClient, type LinkProblem } from './client.js'
-import type { Health, PlayerState, PlaylistRef, RepeatMode, ShuffleMode } from './protocol.js'
-import { pickSong, project, resolvePlaylist, samePlaylists, type Timing } from './state.js'
+import type { Health, PlayerState, PlaylistRef, ReadReply, RepeatMode, SearchHit, ShuffleMode } from './protocol.js'
+import { pickSong, project, resolvePlaylist, samePlaylists, songChoices, type Choice, type Timing } from './state.js'
 import { describeFailure, FAILURE_HOLD_MS, type FailureWording } from './failure.js'
 import { GUARDED_ACTIONS, InFlight, SKIP_ACTIONS } from './inflight.js'
 import { fetchLatestRelease, isNewer, type Release } from './update.js'
@@ -32,7 +32,7 @@ const SONG_DEADLINE_MS = 90_000
 const FADE_TIMEOUT_MS = 60_000
 /** A crossfade answers within its seconds plus the bridge's own 25 s, with 10 s to spare. */
 const CROSSFADE_EXTRA_MS = 35_000
-const PLAYLIST_BACKOFF_MS = [1000, 2000, 5000, 10000, 10000]
+const READ_BACKOFF_MS = [1000, 2000, 5000, 10000, 10000]
 /** How often to ask GitHub for the newest bridge. */
 const UPDATE_CHECK_EVERY_MS = 24 * 60 * 60 * 1000
 /** A reconnecting bridge never causes a second automatic check sooner than this. */
@@ -49,8 +49,11 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 	playerState: PlayerState | null = null
 	/** This Mac's playlists; undefined until first read. */
 	playlists: PlaylistRef[] | undefined
+	/** The songs on this Mac, ready for a dropdown; undefined until first read. */
+	songChoices: Choice[] | undefined
 	controlDisabled = false
 
+	#songGeneration = 0
 	#client: BridgeClient | undefined
 	#health: Health | undefined
 	#healthOk = false
@@ -105,6 +108,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		this.#remoteUpdate.reset()
 		this.#life.abort()
 		this.#loadGeneration++
+		this.#songGeneration++
 		this.#client?.stop()
 		this.#client = undefined
 	}
@@ -124,6 +128,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 			return
 		}
 		this.playlists = undefined
+		this.songChoices = undefined
 		this.#remoteUpdate.reset()
 		this.UpdateAll()
 		this.#connect()
@@ -161,6 +166,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		this.#life.abort()
 		this.#life = new AbortController()
 		this.#loadGeneration++
+		this.#songGeneration++
 		this.playerState = null
 		this.#health = undefined
 		this.#healthOk = false
@@ -191,14 +197,20 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 					this.#publish('event')
 					void this.#checkForUpdate(false)
 					UpdateActions(this) // the options depend on what this bridge can do
+					UpdateFeedbacks(this)
 					void this.#loadPlaylists(false)
+					void this.#loadSongs(false)
 				},
 				health: (h) => {
 					const wasOk = this.#healthOk
 					this.#health = h
 					this.#healthOk = h.ok
 					this.#applyHealth()
-					if (h.ok && !wasOk) void this.#loadPlaylists(false) // Music may have just been opened
+					if (h.ok && !wasOk) {
+						// Music may have just been opened
+						void this.#loadPlaylists(false)
+						if (this.songChoices === undefined) void this.#loadSongs(false)
+					}
 				},
 				state: (s) => {
 					this.#applyState(s)
@@ -318,25 +330,66 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		})
 	}
 
-	/** Reads the playlists, retrying while the bridge says to try again later. A newer load replaces this one. */
+	/** Reads the playlists. A newer load replaces this one. */
 	async #loadPlaylists(refresh: boolean): Promise<Outcome> {
+		const generation = ++this.#loadGeneration
+		return this.#load(
+			'playlists',
+			async (client) => client.playlists(refresh),
+			(list) => {
+				this.#setPlaylists(list)
+			},
+			() => generation === this.#loadGeneration,
+		)
+	}
+
+	/** Reads the songs on the Mac, if the bridge can list them. A newer load replaces this one. */
+	async #loadSongs(refresh: boolean): Promise<Outcome> {
+		if (!this.hasFeature('tracks')) return fail('bridge_too_old', 'This bridge is too old to list songs; update it')
+		const generation = ++this.#songGeneration
+		return this.#load(
+			'songs',
+			async (client) => client.tracks(refresh),
+			(list) => {
+				this.#setSongs(list)
+			},
+			() => generation === this.#songGeneration,
+		)
+	}
+
+	#setSongs(list: SearchHit[]): void {
+		const next = songChoices(list)
+		const old = this.songChoices
+		// Rebuilding thousands of choices is costly, so skip it when nothing changed.
+		if (old?.length === next.length && next.every((c, i) => c.id === old[i].id && c.label === old[i].label)) return
+		this.songChoices = next
+		UpdateActions(this)
+		UpdateFeedbacks(this)
+		this.checkAllFeedbacks()
+	}
+
+	/** Reads a list from the bridge, retrying while it says to try again later. */
+	async #load<T>(
+		what: string,
+		read: (client: BridgeClient) => Promise<ReadReply<T>>,
+		apply: (data: T) => void,
+		current: () => boolean,
+	): Promise<Outcome> {
 		const client = this.#client
 		if (!client) return fail('unreachable', 'Not connected to the bridge')
-		const generation = ++this.#loadGeneration
 		for (let attempt = 0; ; attempt++) {
-			const r = await client.playlists(refresh)
-			if (generation !== this.#loadGeneration || client !== this.#client)
-				return fail('canceled', 'Replaced by a newer request')
+			const r = await read(client)
+			if (!current() || client !== this.#client) return fail('canceled', 'Replaced by a newer request')
 			if (r.ok) {
-				this.#setPlaylists(r.data)
+				apply(r.data)
 				return { ok: true }
 			}
-			if (!RETRYABLE.has(r.error_code) || attempt >= PLAYLIST_BACKOFF_MS.length) {
-				this.log('warn', `Could not read the playlists: ${r.message}`)
+			if (!RETRYABLE.has(r.error_code) || attempt >= READ_BACKOFF_MS.length) {
+				this.log('warn', `Could not read the ${what}: ${r.message}`)
 				return fail(r.error_code, r.message)
 			}
-			await this.#wait(PLAYLIST_BACKOFF_MS[attempt])
-			if (generation !== this.#loadGeneration) return fail('canceled', 'Replaced by a newer request')
+			await this.#wait(READ_BACKOFF_MS[attempt])
+			if (!current()) return fail('canceled', 'Replaced by a newer request')
 		}
 	}
 
@@ -560,7 +613,11 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		})
 	}
 
-	async playSong(o: { title: string; artist: string; id: string; once: boolean }): Promise<void> {
+	async refreshSongs(): Promise<void> {
+		return this.#perform('refresh_songs', async () => this.#loadSongs(true))
+	}
+
+	async playSong(o: { song?: string; title: string; artist: string; id: string; once: boolean }): Promise<void> {
 		return this.#perform('play_song', async () => {
 			const client = this.#client
 			if (!client) return fail('unreachable', 'Not connected to the bridge')
@@ -576,10 +633,11 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 	/** A song's id: the one given, or found by title and artist. Gives up if the search took too long. */
 	async #songId(
 		client: BridgeClient,
-		o: { title: string; artist: string; id: string },
+		o: { song?: string; title: string; artist: string; id: string },
 	): Promise<{ ok: true; id: string } | { ok: false; failure: Outcome }> {
 		const started = Date.now()
-		let id = o.id.trim()
+		// A song picked from the list wins. Buttons saved before the list existed have none.
+		let id = (o.song ?? '').trim() || o.id.trim()
 		if (id === '') {
 			if (o.title.trim() === '') return { ok: false, failure: fail('bad_args', 'No song title or id given') }
 			let found = await client.search(o.title.trim())
@@ -604,6 +662,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		seconds: number
 		target: 'next' | 'song' | 'playlist'
 		playlist: string
+		song?: string
 		title: string
 		artist: string
 		id: string

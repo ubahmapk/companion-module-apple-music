@@ -260,6 +260,11 @@ export class BridgeClient {
 		}
 	}
 
+	/** Every song on this Mac. Only bridges with the `tracks` feature have it. */
+	async tracks(refresh: boolean): Promise<ReadReply<SearchHit[]>> {
+		return this.#read<SearchHit[]>(refresh ? '/v1/tracks?refresh=true' : '/v1/tracks')
+	}
+
 	/** This Mac's playlists. `refresh` makes the bridge re-read Music instead of using its cache. */
 	async playlists(refresh: boolean): Promise<ReadReply<PlaylistRef[]>> {
 		return this.#read<PlaylistRef[]>(refresh ? '/v1/playlists?refresh=true' : '/v1/playlists')

@@ -39,6 +39,10 @@ Update the bridge first.
   goes back for the next song. Pause and Clear cancel it. A second press while it
   runs is ignored, and the module waits up to 60 seconds for it.
 - New failure messages: "Queue full", "Already waiting" and "Waited too long".
+- **Play song**, the **Song is playing** feedback and the **Crossfade** target have a searchable list of the
+  songs on the Mac. A song picked there works on that Mac only; for a button that
+  several Macs share, use the title and artist. It needs a newer bridge.
+- **Refresh the song list**, to pick up songs added since the list was read.
 
 ## [0.3.1] - 2026-12-13
 

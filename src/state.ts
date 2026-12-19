@@ -97,6 +97,30 @@ export function playlistChoices(list: PlaylistRef[]): Choice[] {
 	}))
 }
 
+/**
+ * Dropdown entries for the songs on the Mac, in title order. The album, and then part of the id,
+ * is added only where needed to tell two songs apart.
+ */
+export function songChoices(all: SearchHit[]): Choice[] {
+	// A song with no title cannot be recognised in a list.
+	const list = all.filter((t) => t.name.trim() !== '')
+	const count = (labels: string[]): Map<string, number> => {
+		const seen = new Map<string, number>()
+		for (const l of labels) seen.set(l, (seen.get(l) ?? 0) + 1)
+		return seen
+	}
+	const short = list.map((t) => (t.artist === '' ? t.name : `${t.name} - ${t.artist}`))
+	const shortCounts = count(short)
+	const long = list.map((t, i) => ((shortCounts.get(short[i]) ?? 0) > 1 ? `${short[i]} (${t.album})` : short[i]))
+	const longCounts = count(long)
+	return list
+		.map((t, i) => ({
+			id: t.id,
+			label: (longCounts.get(long[i]) ?? 0) > 1 ? `${long[i]} [${t.id.slice(-4)}]` : long[i],
+		}))
+		.sort((a, b) => a.label.localeCompare(b.label))
+}
+
 /** True when two playlist lists hold the same ids and names in the same order. */
 export function samePlaylists(a: PlaylistRef[] | undefined, b: PlaylistRef[] | undefined): boolean {
 	if (!a || !b || a.length !== b.length) return a === b

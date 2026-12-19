@@ -32,6 +32,7 @@ export const FAILURE_ACTIONS: { id: string; label: string }[] = [
 	{ id: 'play_default_playlist', label: 'Play the default playlist' },
 	{ id: 'play_song', label: 'Play a song' },
 	{ id: 'refresh_playlists', label: 'Refresh playlists' },
+	{ id: 'refresh_songs', label: 'Refresh songs' },
 	{ id: 'update_bridge', label: 'Install the newest bridge' },
 	{ id: 'queue_clear', label: 'Clear the queue' },
 ]
