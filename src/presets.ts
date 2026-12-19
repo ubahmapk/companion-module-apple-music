@@ -56,6 +56,23 @@ export function UpdatePresets(self: ModuleInstance): void {
 		steps: [{ down: [{ actionId: 'fade_out', options: { seconds: 5 } }], up: [] }],
 		feedbacks: [working('fade_out'), failed('fade_out')],
 	}
+	presets.crossfade = {
+		type: 'simple',
+		name: 'Crossfade to the next song',
+		style: { text: 'Crossfade\\n6 s', size: 14, color: WHITE, bgcolor: BLACK },
+		steps: [
+			{
+				down: [
+					{
+						actionId: 'crossfade',
+						options: { seconds: 6, target: 'next', playlist: '', title: '', artist: '', id: '' },
+					},
+				],
+				up: [],
+			},
+		],
+		feedbacks: [working('crossfade'), failed('crossfade')],
+	}
 	for (const [id, label, icon] of [
 		['next', 'Next', '\u25B6|'],
 		['previous', 'Previous', '|\u25C0'],
@@ -207,7 +224,18 @@ export function UpdatePresets(self: ModuleInstance): void {
 					id: 'transport_buttons',
 					name: 'Transport',
 					type: 'simple',
-					presets: ['play', 'pause', 'clear', 'previous', 'next', 'volume_down', 'volume_up', 'mute', 'fade_out'],
+					presets: [
+						'play',
+						'pause',
+						'clear',
+						'previous',
+						'next',
+						'volume_down',
+						'volume_up',
+						'mute',
+						'fade_out',
+						'crossfade',
+					],
 				},
 			],
 		},

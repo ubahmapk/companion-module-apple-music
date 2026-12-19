@@ -17,7 +17,8 @@ for example:
 
 ## [Unreleased]
 
-Needs the apple-music-bridge version that lists the `queue` and `fade` features.
+Needs the apple-music-bridge version that lists the `queue`, `fade` and `crossfade`
+features.
 Update the bridge first.
 
 ### Added
@@ -28,6 +29,11 @@ Update the bridge first.
 - An **Urgent** checkbox on every action that sends a command to Music: it runs
   ahead of the waiting commands and cancels the one now running.
 - A **Clear the queue** action and a `queue_waiting` variable.
+- A **Crossfade** action (1 to 30 seconds) and a preset: to the next song, a song or
+  a playlist. The volume goes down, the song switches while it is silent, and the
+  volume comes back up. Pause and Clear cancel it, a press of Crossfade, Next or
+  Previous while it runs is ignored, and the module waits for it up to its seconds
+  plus 35 s.
 - A **Fade out and stop** action (1 to 30 seconds) and a preset button for it: the
   volume goes down in a straight line, the song stops and unloads, and the volume
   goes back for the next song. Pause and Clear cancel it. A second press while it

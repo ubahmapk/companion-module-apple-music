@@ -9,7 +9,7 @@ import { BridgeClient, type LinkProblem } from './client.js'
 import type { Health, PlayerState, PlaylistRef, RepeatMode, ShuffleMode } from './protocol.js'
 import { pickSong, project, resolvePlaylist, samePlaylists, type Timing } from './state.js'
 import { describeFailure, FAILURE_HOLD_MS, type FailureWording } from './failure.js'
-import { GUARDED_ACTIONS, InFlight } from './inflight.js'
+import { GUARDED_ACTIONS, InFlight, SKIP_ACTIONS } from './inflight.js'
 import { fetchLatestRelease, isNewer, type Release } from './update.js'
 import { RemoteUpdate } from './remote-update.js'
 import { isUrgent } from './urgent.js'
@@ -30,6 +30,8 @@ const ACTION_BUDGET_MS = 4500
 const SONG_DEADLINE_MS = 90_000
 /** A fade answers when it has finished, up to 30 s plus the bridge's own margin. */
 const FADE_TIMEOUT_MS = 60_000
+/** A crossfade answers within its seconds plus the bridge's own 25 s, with 10 s to spare. */
+const CROSSFADE_EXTRA_MS = 35_000
 const PLAYLIST_BACKOFF_MS = [1000, 2000, 5000, 10000, 10000]
 /** How often to ask GitHub for the newest bridge. */
 const UPDATE_CHECK_EVERY_MS = 24 * 60 * 60 * 1000
@@ -385,8 +387,8 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 	 */
 	async #perform(label: string, work: () => Promise<Outcome>): Promise<void> {
 		if (!this.#client) throw new Error('Not connected to the bridge')
-		if (!this.#inflight.begin(label, GUARDED_ACTIONS.has(label))) {
-			this.log('debug', `${label} ignored: the last press is still being handled`)
+		if (!this.#inflight.begin(label, GUARDED_ACTIONS.has(label), SKIP_ACTIONS.includes(label) ? SKIP_ACTIONS : [])) {
+			this.log('info', `${label} ignored: the last press is still being handled`)
 			return
 		}
 		const done = work()
@@ -565,21 +567,62 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 			if (o.once && !this.hasFeature('play_track_once')) {
 				return fail('bad_args', 'This bridge is too old to play one song and stop; update it')
 			}
-			const started = Date.now()
-			let id = o.id.trim()
-			if (id === '') {
-				if (o.title.trim() === '') return fail('bad_args', 'No song title or id given')
-				let found = await client.search(o.title.trim())
-				if (!found.ok && found.error_code === 'canceled') found = await client.search(o.title.trim())
-				if (!found.ok) return fail(found.error_code, found.message)
-				const pick = pickSong(found.data, o.title, o.artist)
-				if (!pick.ok) return fail('not_found', pick.message)
-				id = pick.id
+			const song = await this.#songId(client, o)
+			if (!song.ok) return song.failure
+			return this.#command('play_track', o.once ? { id: song.id, once: true } : { id: song.id })
+		})
+	}
+
+	/** A song's id: the one given, or found by title and artist. Gives up if the search took too long. */
+	async #songId(
+		client: BridgeClient,
+		o: { title: string; artist: string; id: string },
+	): Promise<{ ok: true; id: string } | { ok: false; failure: Outcome }> {
+		const started = Date.now()
+		let id = o.id.trim()
+		if (id === '') {
+			if (o.title.trim() === '') return { ok: false, failure: fail('bad_args', 'No song title or id given') }
+			let found = await client.search(o.title.trim())
+			if (!found.ok && found.error_code === 'canceled') found = await client.search(o.title.trim())
+			if (!found.ok) return { ok: false, failure: fail(found.error_code, found.message) }
+			const pick = pickSong(found.data, o.title, o.artist)
+			if (!pick.ok) return { ok: false, failure: fail('not_found', pick.message) }
+			id = pick.id
+		}
+		if (Date.now() - started > SONG_DEADLINE_MS) {
+			return { ok: false, failure: fail('timeout', 'Searching took too long, so the song was not played') }
+		}
+		return { ok: true, id }
+	}
+
+	/**
+	 * Crossfades to the next song, a song, or a playlist. The bridge answers when it is done, so this
+	 * waits `seconds` plus 35 s. It is never urgent, so Pause and Clear can always cancel it, and
+	 * it shares a guard with Next and Previous.
+	 */
+	async crossfade(o: {
+		seconds: number
+		target: 'next' | 'song' | 'playlist'
+		playlist: string
+		title: string
+		artist: string
+		id: string
+	}): Promise<void> {
+		return this.#perform('crossfade', async () => {
+			const client = this.#client
+			if (!client) return fail('unreachable', 'Not connected to the bridge')
+			if (!this.hasFeature('crossfade')) return fail('bridge_too_old', 'This bridge is too old to Crossfade; update it')
+			const args: Record<string, unknown> = { seconds: o.seconds }
+			if (o.target === 'song') {
+				const song = await this.#songId(client, o)
+				if (!song.ok) return song.failure
+				args.track = song.id
+			} else if (o.target === 'playlist') {
+				const r = resolvePlaylist(this.playlists, o.playlist)
+				if (!r.ok) return fail('not_found', r.message)
+				args.playlist = r.id
 			}
-			if (Date.now() - started > SONG_DEADLINE_MS) {
-				return fail('timeout', 'Searching took too long, so the song was not played')
-			}
-			return this.#command('play_track', o.once ? { id, once: true } : { id })
+			return this.#command('crossfade', args, { timeoutMs: o.seconds * 1000 + CROSSFADE_EXTRA_MS, neverUrgent: true })
 		})
 	}
 
