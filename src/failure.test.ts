@@ -114,6 +114,7 @@ describe('describeFailure for the queue', () => {
 		['queue_full', 'Queue\nfull'],
 		['duplicate', 'Already\nwaiting'],
 		['expired', 'Waited\ntoo long'],
+		['not_playing', 'Not\nplaying'],
 	])('%s fits on a button', (code, short) => {
 		const w = describeFailure('volume', code, 'x', null)
 		expect(w.short).toBe(short)

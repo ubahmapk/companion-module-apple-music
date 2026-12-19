@@ -109,3 +109,11 @@ describe('presets', () => {
 		}
 	})
 })
+
+describe('Fade out preset', () => {
+	const preset = build().fade_out
+	it('fades over 5 seconds, and shows working and failed', () => {
+		expect(preset.steps[0].down).toEqual([{ actionId: 'fade_out', options: { seconds: 5 } }])
+		expect(preset.feedbacks.map((f) => f.feedbackId)).toEqual(['action_pending', 'action_failed'])
+	})
+})

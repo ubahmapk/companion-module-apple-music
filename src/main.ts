@@ -28,6 +28,8 @@ export { UpgradeScripts }
 const ACTION_BUDGET_MS = 4500
 /** Playing a song by title searches first; give up before sending if that took this long. */
 const SONG_DEADLINE_MS = 90_000
+/** A fade answers when it has finished, up to 30 s plus the bridge's own margin. */
+const FADE_TIMEOUT_MS = 60_000
 const PLAYLIST_BACKOFF_MS = [1000, 2000, 5000, 10000, 10000]
 /** How often to ask GitHub for the newest bridge. */
 const UPDATE_CHECK_EVERY_MS = 24 * 60 * 60 * 1000
@@ -409,14 +411,18 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		}
 	}
 
-	async #command(name: string, args: Record<string, unknown> = {}): Promise<Outcome> {
+	async #command(
+		name: string,
+		args: Record<string, unknown> = {},
+		opts: { timeoutMs?: number; neverUrgent?: boolean } = {},
+	): Promise<Outcome> {
 		const client = this.#client
 		if (!client) return fail('unreachable', 'Not connected to the bridge')
-		const urgent = isUrgent()
+		const urgent = isUrgent() && opts.neverUrgent !== true
 		if (urgent && !this.hasFeature('queue')) {
 			return fail('bridge_too_old', 'This bridge is too old for urgent commands; update it')
 		}
-		const r = await client.command(name, args, { urgent })
+		const r = await client.command(name, args, { urgent, timeoutMs: opts.timeoutMs })
 		if (r.state) this.#applyState(r.state) // the reply carries the new state
 		if (r.ok) return { ok: true }
 		return fail(r.error_code ?? 'error', r.message ?? r.error_code ?? 'unknown error')
@@ -472,6 +478,18 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		return this.#perform('clear', async () => {
 			if (!this.hasFeature('clear')) return fail('bridge_too_old', 'This bridge is too old to Clear; update it')
 			return this.#command('clear')
+		})
+	}
+
+	/**
+	 * Fades the volume to 0 over `seconds`, stops the song, and the bridge puts the volume back. The
+	 * bridge answers when it is done, so this waits longer than other commands, and a second press
+	 * while one runs is ignored. A fade is never urgent: Pause and Clear must always be able to cancel it.
+	 */
+	async fadeOut(seconds: number): Promise<void> {
+		return this.#perform('fade_out', async () => {
+			if (!this.hasFeature('fade')) return fail('bridge_too_old', 'This bridge is too old to Fade out; update it')
+			return this.#command('fade_out', { seconds }, { timeoutMs: FADE_TIMEOUT_MS, neverUrgent: true })
 		})
 	}
 

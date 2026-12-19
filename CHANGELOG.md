@@ -17,8 +17,8 @@ for example:
 
 ## [Unreleased]
 
-Needs the apple-music-bridge version that lists the `queue` feature. Update the
-bridge first.
+Needs the apple-music-bridge version that lists the `queue` and `fade` features.
+Update the bridge first.
 
 ### Added
 
@@ -28,6 +28,10 @@ bridge first.
 - An **Urgent** checkbox on every action that sends a command to Music: it runs
   ahead of the waiting commands and cancels the one now running.
 - A **Clear the queue** action and a `queue_waiting` variable.
+- A **Fade out and stop** action (1 to 30 seconds) and a preset button for it: the
+  volume goes down in a straight line, the song stops and unloads, and the volume
+  goes back for the next song. Pause and Clear cancel it. A second press while it
+  runs is ignored, and the module waits up to 60 seconds for it.
 - New failure messages: "Queue full", "Already waiting" and "Waited too long".
 
 ## [0.3.1] - 2026-12-13

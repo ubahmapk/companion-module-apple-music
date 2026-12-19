@@ -9,6 +9,7 @@ export const GUARDED_ACTIONS: ReadonlySet<string> = new Set([
 	'next',
 	'previous',
 	'clear',
+	'fade_out',
 	'mute',
 	'shuffle',
 	'update_bridge',

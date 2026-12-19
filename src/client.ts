@@ -278,12 +278,15 @@ export class BridgeClient {
 	async command(
 		name: string,
 		args: Record<string, unknown> = {},
-		opts: { urgent?: boolean } = {},
+		opts: { urgent?: boolean; timeoutMs?: number } = {},
 	): Promise<CommandResult> {
 		const id = String(++this.#seq)
 		// Registered before sending, so a result that beats the reply is not missed.
 		const result = new Promise<CommandResult>((resolve) => this.#waiting.set(id, resolve))
-		const timeout = AbortSignal.timeout(this.#opts.commandTimeoutMs)
+		// A slow command, a fade, asks for longer; the wait in the queue grows by the same.
+		const timeoutMs = Math.max(opts.timeoutMs ?? 0, this.#opts.commandTimeoutMs)
+		const extraMs = timeoutMs - this.#opts.commandTimeoutMs
+		const timeout = AbortSignal.timeout(timeoutMs)
 		try {
 			const res = await fetch(`${this.#base}/v1/command`, {
 				method: 'POST',
@@ -292,7 +295,7 @@ export class BridgeClient {
 				signal: AbortSignal.any([this.#abort.signal, timeout]),
 			})
 			const body = (await res.json().catch(() => null)) as CommandResult | null
-			if (body?.error_code === 'queued') return await this.#queued(id, result)
+			if (body?.error_code === 'queued') return await this.#queued(id, result, extraMs)
 			this.#waiting.delete(id)
 			if (body && typeof body.ok === 'boolean') return body
 			return { id, ok: false, error_code: 'bad_reply', message: `The bridge answered HTTP ${String(res.status)}` }
@@ -304,7 +307,7 @@ export class BridgeClient {
 	}
 
 	/** Waits for the result of a command the bridge queued. */
-	async #queued(id: string, result: Promise<CommandResult>): Promise<CommandResult> {
+	async #queued(id: string, result: Promise<CommandResult>, extraMs = 0): Promise<CommandResult> {
 		let timer: ReturnType<typeof setTimeout> | undefined
 		const late = new Promise<CommandResult>((resolve) => {
 			timer = setTimeout(() => {
@@ -314,7 +317,7 @@ export class BridgeClient {
 					error_code: 'timeout',
 					message: 'The bridge did not report the result in time; the command may still run',
 				})
-			}, this.#opts.queuedTimeoutMs)
+			}, this.#opts.queuedTimeoutMs + extraMs)
 		})
 		try {
 			return await Promise.race([result, late])
