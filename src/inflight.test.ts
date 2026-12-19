@@ -80,7 +80,7 @@ describe('InFlight', () => {
 	})
 
 	it('guards only the transport actions, never volume or seek', () => {
-		for (const a of ['play', 'pause', 'toggle', 'next', 'previous', 'clear'])
+		for (const a of ['play', 'pause', 'toggle', 'next', 'previous', 'clear', 'fade_out'])
 			expect(GUARDED_ACTIONS.has(a), a).toBe(true)
 		for (const a of ['volume', 'seek', 'play_playlist', 'play_song', 'refresh_playlists', 'open']) {
 			expect(GUARDED_ACTIONS.has(a), a).toBe(false)

@@ -17,6 +17,7 @@ export const FAILURE_ACTIONS: { id: string; label: string }[] = [
 	{ id: 'play', label: 'Play' },
 	{ id: 'pause', label: 'Pause' },
 	{ id: 'clear', label: 'Clear' },
+	{ id: 'fade_out', label: 'Fade out' },
 	{ id: 'toggle', label: 'Play or pause' },
 	{ id: 'next', label: 'Next track' },
 	{ id: 'previous', label: 'Previous track' },
@@ -77,6 +78,8 @@ export function describeFailure(
 				short: 'Music\nblocked',
 				long: 'macOS has not allowed the bridge to control Music. Allow it in System Settings, Privacy & Security, Automation.',
 			}
+		case 'not_playing':
+			return { short: 'Not\nplaying', long: 'Nothing is playing, so there is nothing to fade out.' }
 		case 'control_disabled':
 			return { short: 'Control\nis off', long: 'Remote control is switched off in the bridge on that Mac.' }
 		case 'no_default':

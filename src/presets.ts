@@ -49,6 +49,13 @@ export function UpdatePresets(self: ModuleInstance): void {
 			],
 		}
 	}
+	presets.fade_out = {
+		type: 'simple',
+		name: 'Fade out',
+		style: { text: 'Fade out\\n5 s', size: 14, color: WHITE, bgcolor: BLACK },
+		steps: [{ down: [{ actionId: 'fade_out', options: { seconds: 5 } }], up: [] }],
+		feedbacks: [working('fade_out'), failed('fade_out')],
+	}
 	for (const [id, label, icon] of [
 		['next', 'Next', '\u25B6|'],
 		['previous', 'Previous', '|\u25C0'],
@@ -200,7 +207,7 @@ export function UpdatePresets(self: ModuleInstance): void {
 					id: 'transport_buttons',
 					name: 'Transport',
 					type: 'simple',
-					presets: ['play', 'pause', 'clear', 'previous', 'next', 'volume_down', 'volume_up', 'mute'],
+					presets: ['play', 'pause', 'clear', 'previous', 'next', 'volume_down', 'volume_up', 'mute', 'fade_out'],
 				},
 			],
 		},

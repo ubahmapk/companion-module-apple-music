@@ -242,6 +242,40 @@ describe('BridgeClient', () => {
 		expect(fake.commands.at(-1)?.urgent).toBeUndefined()
 	})
 
+	it('lets a slow command ask for a longer timeout than the others', async () => {
+		const fake = await fakeBridge()
+		const entry: (typeof open)[number] = { fake }
+		open.push(entry)
+		fake.server.removeAllListeners('request')
+		fake.server.on('request', (req, res) => {
+			if (req.url !== '/v1/command') {
+				res.end('{}')
+				return
+			}
+			setTimeout(() => res.end(JSON.stringify({ id: '1', ok: true })), 300)
+		})
+		entry.client = new BridgeClient({ host: '127.0.0.1', port: fake.port, commandTimeoutMs: 100 }, noop)
+		expect(await entry.client.command('play')).toMatchObject({ ok: false, error_code: 'timeout' })
+		expect(await entry.client.command('fade_out', { seconds: 1 }, { timeoutMs: 2000 })).toMatchObject({ ok: true })
+	})
+
+	it('gives a queued slow command the extra time too', async () => {
+		const fake = await fakeBridge()
+		const entry: (typeof open)[number] = { fake }
+		open.push(entry)
+		entry.client = new BridgeClient(
+			{ host: '127.0.0.1', port: fake.port, commandTimeoutMs: 100, queuedTimeoutMs: 100 },
+			noop,
+		)
+		entry.client.start()
+		await vi.waitFor(() => expect(fake.streams.length).toBe(1))
+		// 'queued' answers its result after 30 ms; 'never' never does. The first fits in 100 ms either way;
+		// the second must wait the extra 400 ms before giving up.
+		const t0 = Date.now()
+		expect(await entry.client.command('never', {}, { timeoutMs: 500 })).toMatchObject({ error_code: 'timeout' })
+		expect(Date.now() - t0).toBeGreaterThanOrEqual(450)
+	})
+
 	it('gives up on a queued command whose result never arrives', async () => {
 		const fake = await fakeBridge()
 		const entry: (typeof open)[number] = { fake }

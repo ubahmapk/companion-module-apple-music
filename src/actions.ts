@@ -74,6 +74,7 @@ export type ActionsSchema = {
 	check_bridge_update: { options: NoOptions }
 	update_bridge: { options: NoOptions }
 	queue_clear: { options: NoOptions }
+	fade_out: { options: { seconds: number } }
 }
 
 export function UpdateActions(self: ModuleInstance): void {
@@ -353,6 +354,24 @@ export function UpdateActions(self: ModuleInstance): void {
 				'Asks GitHub right away whether a newer apple-music-bridge has been released, and updates the bridge version variables and the "A newer bridge is available" feedback. This works even when the daily check is switched off in the settings.',
 			options: [],
 			callback: async () => self.checkBridgeUpdate(),
+		},
+		fade_out: {
+			name: 'Fade out and stop',
+			description:
+				'Lowers the volume in a straight line to 0, stops and unloads the song, then puts the volume back, so the next song starts at the level it was. Only while a song is playing. Pause and Clear cancel it; the bridge then puts the volume back once nothing is playing. It never raises the volume of a song that is playing. A second press while it runs is ignored. Needs a bridge that lists the fade feature.',
+			options: [
+				{
+					id: 'seconds',
+					type: 'number',
+					label: 'Seconds to fade over',
+					tooltip: 'From 1 to 30 seconds.',
+					default: 5,
+					min: 1,
+					max: 30,
+					asInteger: true,
+				},
+			],
+			callback: async (e) => self.fadeOut(e.options.seconds),
 		},
 		queue_clear: {
 			name: 'Clear the queue',
