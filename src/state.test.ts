@@ -1,7 +1,16 @@
 /* eslint-disable n/no-unpublished-import -- tests run only in development */
 import { describe, expect, it } from 'vitest'
 import type { PlayerState, SearchHit } from './protocol.js'
-import { SEARCH_LIMIT, clock, pickSong, playlistChoices, project, resolvePlaylist, samePlaylists } from './state.js'
+import {
+	SEARCH_LIMIT,
+	clock,
+	pickSong,
+	playlistChoices,
+	project,
+	resolvePlaylist,
+	samePlaylists,
+	songChoices,
+} from './state.js'
 
 const ID_A = '00000000000000A1'
 const ID_B = '00000000000000B2'
@@ -153,5 +162,30 @@ describe('samePlaylists', () => {
 		expect(samePlaylists(a, [])).toBe(false)
 		expect(samePlaylists(undefined, undefined)).toBe(true)
 		expect(samePlaylists(undefined, [])).toBe(false)
+	})
+})
+
+describe('songChoices', () => {
+	const song = (id: string, name: string, artist = 'A', album = 'One') => ({ id, name, artist, album })
+
+	it('sorts by title and adds the album or id only where two songs would look alike', () => {
+		const got = songChoices([
+			song('0000000000000004', 'Zed'),
+			song('0000000000000001', 'Same', 'A', 'One'),
+			song('0000000000000002', 'Same', 'A', 'Two'),
+			song('000000000000AAAA', 'Twin'),
+			song('000000000000BBBB', 'Twin'),
+			song('0000000000000003', 'Bare', ''),
+			song('0000000000000005', '  '),
+		])
+		expect(got.map((c) => c.label)).toEqual([
+			'Bare',
+			'Same - A (One)',
+			'Same - A (Two)',
+			'Twin - A (One) [AAAA]',
+			'Twin - A (One) [BBBB]',
+			'Zed - A',
+		])
+		expect(got[0].id).toBe('0000000000000003')
 	})
 })

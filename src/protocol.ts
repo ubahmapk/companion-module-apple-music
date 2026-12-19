@@ -64,7 +64,7 @@ export interface BridgeInfo {
 	features?: string[]
 }
 
-/** A song as returned by search. */
+/** A song as returned by search and by the song list. */
 export type SearchHit = Omit<Track, 'duration'>
 
 export type ReadReply<T> = { ok: true; data: T } | { ok: false; error_code: string; message: string }

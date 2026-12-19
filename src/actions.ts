@@ -2,7 +2,7 @@ import type { CompanionActionDefinitions } from '@companion-module/base'
 import type ModuleInstance from './main.js'
 import { playlistChoices } from './state.js'
 import type { RepeatMode, ShuffleMode } from './protocol.js'
-import { REPEAT_CHOICES, SHUFFLE_MODE_CHOICES } from './choices.js'
+import { REPEAT_CHOICES, SHUFFLE_MODE_CHOICES, songOption } from './choices.js'
 import { UNATTENDED_RISK } from './remote-update.js'
 import { runUrgent } from './urgent.js'
 
@@ -69,8 +69,9 @@ export type ActionsSchema = {
 	play_playlist: { options: { playlist: string; urgent?: boolean } }
 	play_default_playlist: { options: Urgent }
 	set_default_playlist: { options: { playlist: string } }
-	play_song: { options: { title: string; artist: string; id: string; once?: boolean; urgent?: boolean } }
+	play_song: { options: { song: string; title: string; artist: string; id: string; once?: boolean; urgent?: boolean } }
 	refresh_playlists: { options: NoOptions }
+	refresh_songs: { options: NoOptions }
 	check_bridge_update: { options: NoOptions }
 	update_bridge: { options: NoOptions }
 	queue_clear: { options: NoOptions }
@@ -80,6 +81,7 @@ export type ActionsSchema = {
 			seconds: number
 			target: 'next' | 'song' | 'playlist'
 			playlist: string
+			song: string
 			title: string
 			artist: string
 			id: string
@@ -101,6 +103,7 @@ export function UpdateActions(self: ModuleInstance): void {
 	} as const
 
 	const songOptions = [
+		songOption(self.songChoices, self.hasFeature('tracks')),
 		{
 			id: 'title',
 			type: 'textinput',
@@ -345,6 +348,7 @@ export function UpdateActions(self: ModuleInstance): void {
 			],
 			callback: async (e) =>
 				self.playSong({
+					song: e.options.song,
 					title: e.options.title,
 					artist: e.options.artist,
 					id: e.options.id,
@@ -357,6 +361,13 @@ export function UpdateActions(self: ModuleInstance): void {
 				"Reads the Mac's playlists again so the playlist dropdowns and preset buttons are up to date. This also happens when the connection is made.",
 			options: [],
 			callback: async () => self.refreshPlaylists(),
+		},
+		refresh_songs: {
+			name: 'Refresh the song list',
+			description:
+				"Reads the Mac's library again, so songs added since show in the song dropdowns. The list is otherwise read once.",
+			options: [],
+			callback: async () => self.refreshSongs(),
 		},
 		check_bridge_update: {
 			name: 'Check for a newer bridge now',

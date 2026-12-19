@@ -65,7 +65,7 @@ export function UpdatePresets(self: ModuleInstance): void {
 				down: [
 					{
 						actionId: 'crossfade',
-						options: { seconds: 6, target: 'next', playlist: '', title: '', artist: '', id: '' },
+						options: { seconds: 6, target: 'next', playlist: '', song: '', title: '', artist: '', id: '' },
 					},
 				],
 				up: [],
