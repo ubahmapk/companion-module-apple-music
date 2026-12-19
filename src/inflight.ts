@@ -10,10 +10,18 @@ export const GUARDED_ACTIONS: ReadonlySet<string> = new Set([
 	'previous',
 	'clear',
 	'fade_out',
+	'crossfade',
 	'mute',
 	'shuffle',
 	'update_bridge',
 ])
+
+/**
+ * Actions that move to another song. While one runs, a press of any of them is
+ * ignored, so a crossfade (which keeps the old song on show and is silent in the
+ * middle) cannot be followed by a second skip.
+ */
+export const SKIP_ACTIONS: readonly string[] = ['crossfade', 'next', 'previous']
 
 /**
  * Tracks the actions that are running. It answers two questions: should a new
@@ -32,10 +40,10 @@ export class InFlight {
 		this.#delayMs = delayMs
 	}
 
-	/** Starts an action. Returns false when it is guarded and already running: ignore that press. */
-	begin(action: string, guarded: boolean): boolean {
+	/** Starts an action. Returns false when it is guarded and it, or an action in `blockedBy`, is already running: ignore that press. */
+	begin(action: string, guarded: boolean, blockedBy: readonly string[] = []): boolean {
 		const n = this.#running.get(action) ?? 0
-		if (guarded && n > 0) return false
+		if (guarded && [action, ...blockedBy].some((a) => (this.#running.get(a) ?? 0) > 0)) return false
 		this.#running.set(action, n + 1)
 		if (n === 0) {
 			this.#timers.set(

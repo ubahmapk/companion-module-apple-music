@@ -117,3 +117,11 @@ describe('Fade out preset', () => {
 		expect(preset.feedbacks.map((f) => f.feedbackId)).toEqual(['action_pending', 'action_failed'])
 	})
 })
+
+describe('Crossfade preset', () => {
+	const preset = build().crossfade
+	it('goes to the next song over 6 seconds, and shows working and failed', () => {
+		expect(preset.steps[0].down[0]).toMatchObject({ actionId: 'crossfade', options: { seconds: 6, target: 'next' } })
+		expect(preset.feedbacks.map((f) => f.feedbackId)).toEqual(['action_pending', 'action_failed'])
+	})
+})

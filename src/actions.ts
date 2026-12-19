@@ -75,6 +75,16 @@ export type ActionsSchema = {
 	update_bridge: { options: NoOptions }
 	queue_clear: { options: NoOptions }
 	fade_out: { options: { seconds: number } }
+	crossfade: {
+		options: {
+			seconds: number
+			target: 'next' | 'song' | 'playlist'
+			playlist: string
+			title: string
+			artist: string
+			id: string
+		}
+	}
 }
 
 export function UpdateActions(self: ModuleInstance): void {
@@ -372,6 +382,48 @@ export function UpdateActions(self: ModuleInstance): void {
 				},
 			],
 			callback: async (e) => self.fadeOut(e.options.seconds),
+		},
+		crossfade: {
+			name: 'Crossfade to the next song, a song or a playlist',
+			description:
+				'Lowers the volume, switches while it is silent, then raises it again to the level it had. The two songs never overlap: Music plays one at a time. Only while a song is playing. Pause and Clear cancel it. If the switch fails, the old song stays silent at volume 0 and Unmute brings the sound back. The song information on other buttons stands still until it ends. A second press of this, Next or Previous while it runs is ignored. Needs a bridge that lists the crossfade feature.',
+			options: [
+				{
+					id: 'seconds',
+					type: 'number',
+					label: 'Seconds, from the start of the fade down to the end of the fade up',
+					tooltip: 'From 1 to 30. Half goes to each fade. A slow playlist start adds to it.',
+					default: 6,
+					min: 1,
+					max: 30,
+					asInteger: true,
+				},
+				{
+					id: 'target',
+					type: 'dropdown',
+					label: 'Go to',
+					tooltip:
+						'The next song in Music, a song you name, or a playlist. A song carries on through what follows it, as Play song does.',
+					choices: [
+						{ id: 'next', label: 'The next song' },
+						{ id: 'song', label: 'A song' },
+						{ id: 'playlist', label: 'A playlist' },
+					],
+					default: 'next',
+				},
+				{
+					id: 'playlist',
+					type: 'dropdown',
+					label: 'Playlist (by name; a playlist id also works)',
+					tooltip: "Pick one of this Mac's playlists, or type a name or id.",
+					choices,
+					default: choices[0]?.id ?? '',
+					allowCustom: true,
+					isVisibleExpression: '$(options:target) == "playlist"',
+				},
+				...songOptions.map((o) => ({ ...o, isVisibleExpression: '$(options:target) == "song"' })),
+			],
+			callback: async (e) => self.crossfade(e.options),
 		},
 		queue_clear: {
 			name: 'Clear the queue',

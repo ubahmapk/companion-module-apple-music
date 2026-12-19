@@ -18,6 +18,7 @@ export const FAILURE_ACTIONS: { id: string; label: string }[] = [
 	{ id: 'pause', label: 'Pause' },
 	{ id: 'clear', label: 'Clear' },
 	{ id: 'fade_out', label: 'Fade out' },
+	{ id: 'crossfade', label: 'Crossfade' },
 	{ id: 'toggle', label: 'Play or pause' },
 	{ id: 'next', label: 'Next track' },
 	{ id: 'previous', label: 'Previous track' },

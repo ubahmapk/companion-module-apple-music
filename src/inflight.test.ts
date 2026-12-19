@@ -1,6 +1,6 @@
 /* eslint-disable n/no-unpublished-import -- tests run only in development */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { GUARDED_ACTIONS, InFlight, PENDING_DELAY_MS } from './inflight.js'
+import { GUARDED_ACTIONS, InFlight, PENDING_DELAY_MS, SKIP_ACTIONS } from './inflight.js'
 
 describe('InFlight', () => {
 	beforeEach(() => {
@@ -79,8 +79,19 @@ describe('InFlight', () => {
 		expect(changed).not.toHaveBeenCalled()
 	})
 
+	it('ignores Next and Previous while a crossfade runs, and the other way round', () => {
+		const f = new InFlight(vi.fn())
+		expect(f.begin('crossfade', true, SKIP_ACTIONS)).toBe(true)
+		expect(f.begin('next', true, SKIP_ACTIONS)).toBe(false)
+		expect(f.begin('previous', true, SKIP_ACTIONS)).toBe(false)
+		expect(f.begin('pause', true)).toBe(true) // pause is never held back
+		f.end('crossfade')
+		expect(f.begin('next', true, SKIP_ACTIONS)).toBe(true)
+		expect(f.begin('crossfade', true, SKIP_ACTIONS)).toBe(false)
+	})
+
 	it('guards only the transport actions, never volume or seek', () => {
-		for (const a of ['play', 'pause', 'toggle', 'next', 'previous', 'clear', 'fade_out'])
+		for (const a of ['play', 'pause', 'toggle', 'next', 'previous', 'clear', 'fade_out', 'crossfade'])
 			expect(GUARDED_ACTIONS.has(a), a).toBe(true)
 		for (const a of ['volume', 'seek', 'play_playlist', 'play_song', 'refresh_playlists', 'open']) {
 			expect(GUARDED_ACTIONS.has(a), a).toBe(false)
