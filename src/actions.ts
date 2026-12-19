@@ -4,34 +4,76 @@ import { playlistChoices } from './state.js'
 import type { RepeatMode, ShuffleMode } from './protocol.js'
 import { REPEAT_CHOICES, SHUFFLE_MODE_CHOICES } from './choices.js'
 import { UNATTENDED_RISK } from './remote-update.js'
+import { runUrgent } from './urgent.js'
 
 type NoOptions = Record<string, never>
+type Urgent = { urgent?: boolean }
+
+/** Actions that send a command to Music, and so can be made urgent. */
+const URGENT_ACTIONS = [
+	'play',
+	'pause',
+	'clear',
+	'toggle',
+	'next',
+	'previous',
+	'open',
+	'mute',
+	'unmute',
+	'toggle_mute',
+	'shuffle',
+	'shuffle_mode',
+	'repeat',
+	'volume_set',
+	'volume_up',
+	'volume_down',
+	'seek',
+	'play_playlist',
+	'play_default_playlist',
+	'play_song',
+] as const
+
+const urgentOption = {
+	id: 'urgent',
+	type: 'checkbox',
+	label: 'Urgent: go ahead of waiting commands',
+	tooltip:
+		'On: this runs before anything waiting and cancels the command now running (Pause and Clear always do). Off: it waits its turn. Needs a bridge that lists the queue feature.',
+	default: false,
+} as const
+
+/** A definition seen without its per-action types, for adding the urgent option to many at once. */
+type AnyDefinition = {
+	options: unknown[]
+	callback: (event: { options: { urgent?: boolean } }, context: unknown) => Promise<void>
+}
 
 export type ActionsSchema = {
-	play: { options: NoOptions }
-	pause: { options: NoOptions }
-	clear: { options: NoOptions }
-	toggle: { options: NoOptions }
-	next: { options: NoOptions }
-	previous: { options: NoOptions }
-	open: { options: NoOptions }
-	mute: { options: NoOptions }
-	unmute: { options: NoOptions }
-	toggle_mute: { options: NoOptions }
-	shuffle: { options: { want: 'on' | 'off' | 'toggle' } }
-	shuffle_mode: { options: { mode: ShuffleMode } }
-	repeat: { options: { mode: RepeatMode } }
-	volume_set: { options: { level: number } }
-	volume_up: { options: { step: number } }
-	volume_down: { options: { step: number } }
-	seek: { options: { seconds: number } }
-	play_playlist: { options: { playlist: string } }
-	play_default_playlist: { options: NoOptions }
+	play: { options: Urgent }
+	pause: { options: Urgent }
+	clear: { options: Urgent }
+	toggle: { options: Urgent }
+	next: { options: Urgent }
+	previous: { options: Urgent }
+	open: { options: Urgent }
+	mute: { options: Urgent }
+	unmute: { options: Urgent }
+	toggle_mute: { options: Urgent }
+	shuffle: { options: { want: 'on' | 'off' | 'toggle'; urgent?: boolean } }
+	shuffle_mode: { options: { mode: ShuffleMode; urgent?: boolean } }
+	repeat: { options: { mode: RepeatMode; urgent?: boolean } }
+	volume_set: { options: { level: number; urgent?: boolean } }
+	volume_up: { options: { step: number; urgent?: boolean } }
+	volume_down: { options: { step: number; urgent?: boolean } }
+	seek: { options: { seconds: number; urgent?: boolean } }
+	play_playlist: { options: { playlist: string; urgent?: boolean } }
+	play_default_playlist: { options: Urgent }
 	set_default_playlist: { options: { playlist: string } }
-	play_song: { options: { title: string; artist: string; id: string; once?: boolean } }
+	play_song: { options: { title: string; artist: string; id: string; once?: boolean; urgent?: boolean } }
 	refresh_playlists: { options: NoOptions }
 	check_bridge_update: { options: NoOptions }
 	update_bridge: { options: NoOptions }
+	queue_clear: { options: NoOptions }
 }
 
 export function UpdateActions(self: ModuleInstance): void {
@@ -312,6 +354,13 @@ export function UpdateActions(self: ModuleInstance): void {
 			options: [],
 			callback: async () => self.checkBridgeUpdate(),
 		},
+		queue_clear: {
+			name: 'Clear the queue',
+			description:
+				'Drops every command waiting in the bridge. The command running now finishes. Needs a bridge that lists the queue feature.',
+			options: [],
+			callback: async () => self.clearQueue(),
+		},
 		update_bridge: {
 			name: 'Install the newest bridge (press twice)',
 			description: `Press twice within 10 seconds to have the bridge install the newest release and restart. The Mac must have "Allow Companion to install updates" ticked in the bridge's menu. ${UNATTENDED_RISK}`,
@@ -326,6 +375,14 @@ export function UpdateActions(self: ModuleInstance): void {
 			],
 			callback: async () => self.updateBridge(),
 		},
+	}
+	if (self.hasFeature('queue')) {
+		for (const id of URGENT_ACTIONS) {
+			const def = defs[id] as unknown as AnyDefinition
+			const original = def.callback
+			def.options = [...def.options, urgentOption]
+			def.callback = async (e, ctx) => runUrgent(e.options.urgent === true, async () => original(e, ctx))
+		}
 	}
 	self.setActionDefinitions(defs)
 }

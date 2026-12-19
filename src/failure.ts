@@ -31,6 +31,7 @@ export const FAILURE_ACTIONS: { id: string; label: string }[] = [
 	{ id: 'play_song', label: 'Play a song' },
 	{ id: 'refresh_playlists', label: 'Refresh playlists' },
 	{ id: 'update_bridge', label: 'Install the newest bridge' },
+	{ id: 'queue_clear', label: 'Clear the queue' },
 ]
 
 const nothingLoaded = (s: PlayerState | null): boolean => s !== null && s.state === 'stopped' && !s.track
@@ -86,6 +87,15 @@ export function describeFailure(
 			return { short: 'No\nanswer', long: 'The Mac did not answer in time.' }
 		case 'busy':
 			return { short: 'Busy,\nretry', long: 'The bridge was busy with another request. Try again.' }
+		case 'queue_full':
+			return {
+				short: 'Queue\nfull',
+				long: 'The bridge already has its limit of commands waiting. Try again in a moment.',
+			}
+		case 'duplicate':
+			return { short: 'Already\nwaiting', long: 'The same command is already waiting its turn in the bridge.' }
+		case 'expired':
+			return { short: 'Waited\ntoo long', long: 'The command waited more than a minute for its turn and was dropped.' }
 		case 'unreachable':
 			return { short: 'Not\nlinked', long: 'Not connected to the bridge.' }
 		case 'bridge_too_old':

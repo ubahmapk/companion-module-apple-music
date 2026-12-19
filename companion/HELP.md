@@ -81,6 +81,7 @@ playlist". The timing is accurate to about a second or two.
 | Play the default playlist    | Plays the playlist set for this connection. If none is set, it fails with "No default".                                                                                                                                                                                                     |
 | Set the default playlist     | Saves a new default playlist in this connection. Empty clears it.                                                                                                                                                                                                                           |
 | Refresh the playlist list    | Reads the Mac's playlists again. This also happens when the connection starts and when Music is opened.                                                                                                                                                                                     |
+| Clear the queue              | Drops every command waiting in the bridge. The one running now finishes. Needs a bridge that lists the `queue` feature.                                                                                                                                                                     |
 | Check for a newer bridge now | Asks GitHub right away whether a newer bridge has been released. Works even when the daily check is switched off.                                                                                                                                                                           |
 
 #### Default playlist
@@ -102,6 +103,25 @@ about half a second shows the button as blue "Working…" (feedback "An action i
 still running"). Pressing Play, Pause, Play or pause, Next, Previous, Clear or
 Mute again while the same action is still running is ignored, so a second press
 cannot skip two songs.
+
+#### Commands pressed in quick succession
+
+The bridge runs commands one at a time. If you press a button while another
+command is still running, the bridge puts it in a queue (up to 5 commands) and
+runs it when its turn comes. The button shows "Working…" until it has run. A
+command that waits more than a minute is dropped, so an old press never fires
+late. If the queue is full the action fails with "Queue full", and pressing the
+same thing twice in a row, while the first is still waiting, fails with
+"Already waiting". Pressing Next or Previous twice is two actions, so both run.
+The variable `queue_waiting` shows how many are waiting, and the action **Clear
+the queue** drops them.
+
+Every action that sends a command to Music has an **Urgent** checkbox, off by
+default. An urgent command skips the queue, cancels the command now running
+(which then shows as cancelled) and runs at once. It leaves the commands already
+waiting alone. Pause and Clear are always urgent and also empty the queue. Urgent
+and the queue need a bridge that lists the `queue` feature; with an older bridge
+the options say to update it.
 
 ### Feedbacks
 
@@ -149,6 +169,7 @@ Use them in button text as `$(connection name:variable)`.
 | `bridge_version`                                           | The version of the bridge on that Mac, blank until connected        |
 | `latest_bridge_version`                                    | The newest bridge version released, blank until checked             |
 | `bridge_update`                                            | yes, no or unknown: whether a newer bridge exists                   |
+| `queue_waiting`                                            | How many commands are waiting in the bridge's queue                 |
 
 Companion also lets you use its own local, page and connection variables in the
 text fields of actions and feedbacks that accept variables, such as a song's

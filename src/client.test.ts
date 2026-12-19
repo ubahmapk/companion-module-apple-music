@@ -1,7 +1,7 @@
 /* eslint-disable n/no-unpublished-import -- tests run only in development */
 import { createServer, type Server, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { BridgeClient, type LinkProblem } from './client.js'
 import type { BridgeInfo, Health, PlayerState } from './protocol.js'
 
@@ -10,10 +10,15 @@ interface Fake {
 	port: number
 	streams: ServerResponse[]
 	headers: (string | undefined)[]
+	commands: { id: string; name: string; urgent?: boolean }[]
 }
 
 async function fakeBridge(info: Partial<BridgeInfo> = {}): Promise<Fake> {
-	const fake = { streams: [] as ServerResponse[], headers: [] as (string | undefined)[] } as Fake
+	const fake = {
+		streams: [] as ServerResponse[],
+		headers: [] as (string | undefined)[],
+		commands: [] as Fake['commands'],
+	} as Fake
 	fake.server = createServer((req, res) => {
 		fake.headers.push(req.headers['x-music-bridge'] as string | undefined)
 		if (req.url === '/v1/info') {
@@ -39,8 +44,18 @@ async function fakeBridge(info: Partial<BridgeInfo> = {}): Promise<Fake> {
 			let body = ''
 			req.on('data', (c: Buffer) => (body += c.toString()))
 			req.on('end', () => {
-				const cmd = JSON.parse(body) as { id: string; name: string }
+				const cmd = JSON.parse(body) as { id: string; name: string; urgent?: boolean }
 				res.setHeader('Content-Type', 'application/json')
+				fake.commands.push(cmd)
+				if (cmd.name === 'queued' || cmd.name === 'never') {
+					res.end(JSON.stringify({ id: cmd.id, ok: false, error_code: 'queued', position: 1, waiting: 1 }))
+					if (cmd.name === 'queued') {
+						setTimeout(() => {
+							for (const st of fake.streams) st.write(sse('command_result', { id: cmd.id, ok: true }))
+						}, 30)
+					}
+					return
+				}
 				res.statusCode = cmd.name === 'bad' ? 404 : 200
 				res.end(
 					JSON.stringify(
@@ -83,6 +98,7 @@ const noop = {
 	health: () => undefined,
 	state: () => undefined,
 	update: () => undefined,
+	queue: () => undefined,
 	down: () => undefined,
 	log: () => undefined,
 }
@@ -210,5 +226,54 @@ describe('BridgeClient', () => {
 		fake.server.on('request', () => undefined)
 		entry.client = new BridgeClient({ host: '127.0.0.1', port: fake.port, commandTimeoutMs: 100 }, noop)
 		expect(await entry.client.command('play')).toMatchObject({ ok: false, error_code: 'timeout' })
+	})
+
+	it('waits for the result of a command the bridge queued', async () => {
+		const fake = await fakeBridge()
+		const entry: (typeof open)[number] = { fake }
+		open.push(entry)
+		entry.client = new BridgeClient({ host: '127.0.0.1', port: fake.port }, noop)
+		entry.client.start()
+		await vi.waitFor(() => expect(fake.streams.length).toBe(1))
+		const r = await entry.client.command('queued', {}, { urgent: true })
+		expect(r).toMatchObject({ ok: true })
+		expect(fake.commands.at(-1)?.urgent).toBe(true)
+		await entry.client.command('bad')
+		expect(fake.commands.at(-1)?.urgent).toBeUndefined()
+	})
+
+	it('gives up on a queued command whose result never arrives', async () => {
+		const fake = await fakeBridge()
+		const entry: (typeof open)[number] = { fake }
+		open.push(entry)
+		entry.client = new BridgeClient({ host: '127.0.0.1', port: fake.port, queuedTimeoutMs: 100 }, noop)
+		entry.client.start()
+		await vi.waitFor(() => expect(fake.streams.length).toBe(1))
+		expect(await entry.client.command('never')).toMatchObject({ ok: false, error_code: 'timeout' })
+	})
+
+	it('stops waiting for a queued command when the stream is lost', async () => {
+		const fake = await fakeBridge()
+		const entry: (typeof open)[number] = { fake }
+		open.push(entry)
+		entry.client = new BridgeClient({ host: '127.0.0.1', port: fake.port }, noop)
+		entry.client.start()
+		await vi.waitFor(() => expect(fake.streams.length).toBe(1))
+		const pending = entry.client.command('never')
+		await vi.waitFor(() => expect(fake.commands.some((c) => c.name === 'never')).toBe(true))
+		fake.streams[0].destroy()
+		expect(await pending).toMatchObject({ ok: false, error_code: 'unreachable' })
+	})
+
+	it('reports how many commands are waiting', async () => {
+		const fake = await fakeBridge()
+		const entry: (typeof open)[number] = { fake }
+		open.push(entry)
+		const seen: number[] = []
+		entry.client = new BridgeClient({ host: '127.0.0.1', port: fake.port }, { ...noop, queue: (n) => seen.push(n) })
+		entry.client.start()
+		await vi.waitFor(() => expect(fake.streams.length).toBe(1))
+		fake.streams[0].write(sse('queue', { waiting: 2 }) + sse('queue', { waiting: 0 }))
+		await vi.waitFor(() => expect(seen).toEqual([2, 0]))
 	})
 })

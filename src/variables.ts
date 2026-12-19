@@ -29,6 +29,7 @@ export type VariablesSchema = {
 	latest_bridge_version: string
 	bridge_update: string
 	update_status: string
+	queue_waiting: number
 }
 
 export function UpdateVariableDefinitions(self: ModuleInstance): void {
@@ -58,6 +59,7 @@ export function UpdateVariableDefinitions(self: ModuleInstance): void {
 		latest_bridge_version: { name: 'Newest bridge version released (blank until checked)' },
 		bridge_update: { name: 'Newer bridge available (yes, no, unknown)' },
 		update_status: { name: 'Bridge update asked for from Companion (blank if none)' },
+		queue_waiting: { name: "Commands waiting in the bridge's queue" },
 	})
 }
 
