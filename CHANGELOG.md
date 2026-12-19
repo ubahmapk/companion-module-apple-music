@@ -17,9 +17,10 @@ for example:
 
 ## [Unreleased]
 
-Needs the apple-music-bridge version that lists the `queue`, `fade` and `crossfade`
-features.
-Update the bridge first.
+## [0.4.0] - 2026-12-18
+
+Needs apple-music-bridge 0.4.0 (it lists the `queue`, `fade`, `crossfade` and
+`tracks` features). Update the bridge first.
 
 ### Added
 
@@ -113,7 +114,8 @@ Mute and Clear need a bridge that lists those features (0.2.0 or newer).
   words. A slow action shows the button as blue "Working…", and pressing the same
   action again while it runs is ignored.
 
-[Unreleased]: https://github.com/ubahmapk/companion-module-apple-music/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/ubahmapk/companion-module-apple-music/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/ubahmapk/companion-module-apple-music/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/ubahmapk/companion-module-apple-music/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/ubahmapk/companion-module-apple-music/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/ubahmapk/companion-module-apple-music/releases/tag/v0.2.0
